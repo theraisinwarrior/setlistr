@@ -1,6 +1,4 @@
 date,artist,venue,city,state
-2026-12-08,Jalen Ngonda,Webster Hall,New York,NY
-2026-12-08,Brooke Combe,Webster Hall,New York,NY
 2027-01-14,Bright Eyes,Brooklyn Paramount,Brooklyn,NY
 2027-02-06,State Radio,Brooklyn Paramount,Brooklyn,NY
 2027-02-12,Olivia Rodrigo,Barclays Center,Brooklyn,NY
@@ -11,6 +9,8 @@ date,artist,venue,city,state
 2027-03-08,Luna Li,Barclays Center,Brooklyn,NY
 2027-03-13,Lake Street Dive,Brooklyn Paramount,Brooklyn,NY
 2027-03-13,SNACKTIME,Brooklyn Paramount,Brooklyn,NY
+2027-05-15,Carly Rae Jepsen,Madison Square Garden,New York,NY
+2027-05-15,Sarah Kinsley,Madison Square Garden,New York,NY
 2027-06-18,Noah Kahan,MetLife Stadium,East Rutherford,NJ
 2027-06-18,Remi Wolf,MetLife Stadium,East Rutherford,NJ
 2027-06-18,Tiny Habits,MetLife Stadium,East Rutherford,NJ
