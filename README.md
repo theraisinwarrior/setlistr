@@ -39,6 +39,12 @@ Settings → Secrets):
 
 Editing only shows up for the owner (the `?me=<OWNER_KEY>` link). Everyone else sees the lists read-only.
 
+## Keeping the app awake
+Streamlit Community Cloud puts free apps to sleep after about 12 hours without visitors.
+`.github/workflows/keep-awake.yml` runs `scripts/keep_awake.py` every 4 hours: it opens the site
+in a headless browser and clicks "Yes, get this app back up!" if the app is asleep. To run it by
+hand, open the repo's Actions tab, pick "Keep app awake", and press "Run workflow".
+
 ## Changes from v1
 - Friend logins can no longer trigger playlist creation in the owner's account.
 - Deep Cuts no longer treats songs missing from the stats scrape as 2% "rare" tracks.
