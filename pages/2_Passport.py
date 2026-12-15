@@ -155,6 +155,31 @@ try:
 
     st.divider()
 
+    # 1c. Full attendance history log
+    st.subheader("Full Attendance History Log")
+    st.caption("Individual setlists logged for each performer:")
+
+    df_att_sorted = df_att.sort_values('eventDate_dt', ascending=False)
+
+    display_cols = ['Date', 'artist', 'venue', 'city', 'state', 'tour', 'song_count']
+    column_configs = {
+        "Date": "Date",
+        "artist": st.column_config.TextColumn("Performer"),
+        "venue": st.column_config.TextColumn("Venue"),
+        "city": st.column_config.TextColumn("City"),
+        "state": st.column_config.TextColumn("State"),
+        "tour": st.column_config.TextColumn("Tour"),
+        "song_count": st.column_config.NumberColumn("Songs"),
+    }
+    if 'url' in df_att_sorted.columns:
+        display_cols.append('url')
+        column_configs["url"] = st.column_config.LinkColumn("Setlist Link", display_text="View Setlist 🔗")
+
+    dated_table(df_att_sorted[display_cols], column_config=column_configs,
+                 use_container_width=True, hide_index=True)
+
+    st.divider()
+
     # 2. Charts row
     c1, c2 = st.columns(2)
 
@@ -631,31 +656,6 @@ try:
             ok = int((relive_rep["Status"] == "✅ Matched").sum())
             with st.expander(f"📋 Track matching report ({ok}/{len(relive_rep)} matched)"):
                 st.dataframe(relive_rep, use_container_width=True, hide_index=True)
-
-    st.divider()
-
-    # 5. Full attendance history log
-    st.subheader("Full Attendance History Log")
-    st.caption("Individual setlists logged for each performer:")
-
-    df_att_sorted = df_att.sort_values('eventDate_dt', ascending=False)
-
-    display_cols = ['Date', 'artist', 'venue', 'city', 'state', 'tour', 'song_count']
-    column_configs = {
-        "Date": "Date",
-        "artist": st.column_config.TextColumn("Performer"),
-        "venue": st.column_config.TextColumn("Venue"),
-        "city": st.column_config.TextColumn("City"),
-        "state": st.column_config.TextColumn("State"),
-        "tour": st.column_config.TextColumn("Tour"),
-        "song_count": st.column_config.NumberColumn("Songs"),
-    }
-    if 'url' in df_att_sorted.columns:
-        display_cols.append('url')
-        column_configs["url"] = st.column_config.LinkColumn("Setlist Link", display_text="View Setlist 🔗")
-
-    dated_table(df_att_sorted[display_cols], column_config=column_configs,
-                 use_container_width=True, hide_index=True)
 
     st.divider()
 
