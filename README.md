@@ -7,6 +7,9 @@ app.py                  entry point: page config, Spotify sidebar login, st.navi
 pages/1_Builder.py      playlist builder UI
 pages/2_Passport.py     concert passport dashboard
 pages/5_Shows.py        My Shows: upcoming shows with tickets (upcoming_shows.csv) + watchlist (watchlist.csv)
+pages/6_Predict.py      Predict the Setlist: song odds for an upcoming show + playlist of the top N
+analytics/predict.py    pure prediction, backtest, tuning and calibration logic
+scripts/tune_predict.py re-tune the prediction weights on a saved per-song CSV (no network)
 services/auth.py        credentials + owner/friend Spotify sessions
 services/setlistfm.py   setlist.fm API calls (timeouts, 429 retry) + stats scrape
 services/spotify_match.py  tiered track matching (no Streamlit imports)

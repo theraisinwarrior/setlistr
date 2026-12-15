@@ -14,5 +14,6 @@ pg = st.navigation([
     st.Page("pages/3_Compare.py", title="Compare with a Friend", icon="🤝"),
     st.Page("pages/4_Wrapped.py", title="Concert Wrapped", icon="🎁"),
     st.Page("pages/5_Shows.py", title="My Shows", icon="🎟️"),
+    st.Page("pages/6_Predict.py", title="Predict the Setlist", icon="🔮"),
 ])
 pg.run()
