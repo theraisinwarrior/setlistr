@@ -1,7 +1,7 @@
 """Open setlistr.streamlit.app in a headless browser and wake it up if Streamlit put it to sleep.
 
 Streamlit Community Cloud sleeps free apps after about 12 hours with no visitors and shows a
-"Yes, get this app back up!" button instead. The keep-awake GitHub Action runs this every few
+"Yes, get this app back up!" button instead. The keep-awake GitHub Action runs this every
 hours so a real browser session keeps the app warm (a plain HTTP request doesn't count as a
 visit, because the app only starts once the page opens its websocket).
 
@@ -34,6 +34,7 @@ def _wait_for_app(page, timeout_ms: int) -> bool:
         for frame in page.frames:
             try:
                 if frame.query_selector(APP_SELECTOR):
+                    print(f"App rendered in {frame.url}")
                     return True
             except Exception:  # frame navigated away mid-check
                 pass
