@@ -1,12 +1,14 @@
 # Keeps setlistr.streamlit.app from going to sleep.
 # Streamlit Community Cloud sleeps free apps after ~12 hours without visitors. This opens the
-# site in a headless browser every 4 hours and clicks "Yes, get this app back up!" if needed.
+# site in a headless browser every hour and clicks "Yes, get this app back up!" if needed.
 # Run it by hand from the repo's Actions tab: Keep app awake -> Run workflow.
 name: Keep app awake
 
 on:
   schedule:
-    - cron: "23 */4 * * *"  # every 4 hours (UTC); GitHub can run scheduled jobs a bit late
+    # Hourly, because GitHub drops many scheduled runs: in its first day the 4-hour
+    # schedule ran once instead of ~7 times, and the app fell back asleep.
+    - cron: "23 * * * *"
   workflow_dispatch:
   pull_request:
     paths:
@@ -38,7 +40,7 @@ jobs:
           python -m playwright install --with-deps chromium
 
       - name: Wake the app
-        run: python scripts/keep_awake.py
+        run: python -u scripts/keep_awake.py
 
       # GitHub turns off scheduled workflows in a repo with no commits for 60 days.
       # Re-enabling this workflow on each scheduled run resets that clock.

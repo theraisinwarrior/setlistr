@@ -41,7 +41,7 @@ Editing only shows up for the owner (the `?me=<OWNER_KEY>` link). Everyone else 
 
 ## Keeping the app awake
 Streamlit Community Cloud puts free apps to sleep after about 12 hours without visitors.
-`.github/workflows/keep-awake.yml` runs `scripts/keep_awake.py` every 4 hours: it opens the site
+`.github/workflows/keep-awake.yml` runs `scripts/keep_awake.py` every hour: it opens the site
 in a headless browser and clicks "Yes, get this app back up!" if the app is asleep. To run it by
 hand, open the repo's Actions tab, pick "Keep app awake", and press "Run workflow".
 
