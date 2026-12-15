@@ -1,0 +1,238 @@
+{
+ "type": "setlists",
+ "itemsPerPage": 20,
+ "page": 1,
+ "total": 6,
+ "setlist": [
+  {
+   "eventDate": "20-12-2026",
+   "url": "https://www.setlist.fm/setlist/test-band/20-12-2026.html",
+   "venue": {
+    "name": "Future Arena",
+    "city": {
+     "name": "New York"
+    }
+   },
+   "sets": {
+    "set": [
+     {
+      "song": [
+       {
+        "name": "Intro Tape",
+        "tape": true
+       }
+      ]
+     }
+    ]
+   }
+  },
+  {
+   "eventDate": "12-12-2026",
+   "url": "https://www.setlist.fm/setlist/test-band/12-12-2026.html",
+   "venue": {
+    "name": "Test Hall",
+    "city": {
+     "name": "New York"
+    }
+   },
+   "sets": {
+    "set": [
+     {
+      "song": [
+       {
+        "name": "Intro Tape",
+        "tape": true
+       },
+       {
+        "name": "Opener"
+       },
+       {
+        "name": "Song B"
+       },
+       {
+        "name": "Song C (Live)"
+       },
+       {
+        "name": "Song D"
+       }
+      ]
+     },
+     {
+      "encore": 1,
+      "song": [
+       {
+        "name": "Song E"
+       },
+       {
+        "name": "Closer"
+       }
+      ]
+     }
+    ]
+   }
+  },
+  {
+   "eventDate": "11-12-2026",
+   "url": "https://www.setlist.fm/setlist/test-band/11-12-2026.html",
+   "venue": {
+    "name": "Test Hall",
+    "city": {
+     "name": "New York"
+    }
+   },
+   "sets": {
+    "set": [
+     {
+      "song": [
+       {
+        "name": "Intro Tape",
+        "tape": true
+       },
+       {
+        "name": "Opener"
+       },
+       {
+        "name": "Song B"
+       },
+       {
+        "name": "Song C"
+       },
+       {
+        "name": "Song D"
+       }
+      ]
+     },
+     {
+      "encore": 1,
+      "song": [
+       {
+        "name": "Song E"
+       },
+       {
+        "name": "Cover Song",
+        "cover": {
+         "name": "Other Band"
+        }
+       },
+       {
+        "name": "Closer"
+       }
+      ]
+     }
+    ]
+   }
+  },
+  {
+   "eventDate": "10-12-2026",
+   "url": "https://www.setlist.fm/setlist/test-band/10-12-2026.html",
+   "venue": {
+    "name": "Test Hall",
+    "city": {
+     "name": "New York"
+    }
+   },
+   "sets": {
+    "set": [
+     {
+      "song": [
+       {
+        "name": "Intro Tape",
+        "tape": true
+       },
+       {
+        "name": "Opener"
+       },
+       {
+        "name": "Song B"
+       },
+       {
+        "name": "Song B"
+       },
+       {
+        "name": "Song D"
+       }
+      ]
+     },
+     {
+      "encore": 1,
+      "song": [
+       {
+        "name": "Song E"
+       },
+       {
+        "name": "Closer"
+       }
+      ]
+     }
+    ]
+   }
+  },
+  {
+   "eventDate": "09-12-2026",
+   "url": "https://www.setlist.fm/setlist/test-band/09-12-2026.html",
+   "venue": {
+    "name": "Test Hall",
+    "city": {
+     "name": "New York"
+    }
+   },
+   "sets": {
+    "set": [
+     {
+      "song": [
+       {
+        "name": "Intro Tape",
+        "tape": true
+       },
+       {
+        "name": "Song B"
+       }
+      ]
+     }
+    ]
+   }
+  },
+  {
+   "eventDate": "08-12-2026",
+   "url": "https://www.setlist.fm/setlist/test-band/08-12-2026.html",
+   "venue": {
+    "name": "Test Hall",
+    "city": {
+     "name": "New York"
+    }
+   },
+   "sets": {
+    "set": [
+     {
+      "song": [
+       {
+        "name": "Intro Tape",
+        "tape": true
+       },
+       {
+        "name": "Song D"
+       },
+       {
+        "name": "Opener"
+       },
+       {
+        "name": "Song B"
+       },
+       {
+        "name": "Song C"
+       }
+      ]
+     },
+     {
+      "encore": 1,
+      "song": [
+       {
+        "name": "Closer"
+       }
+      ]
+     }
+    ]
+   }
+  }
+ ]
+}

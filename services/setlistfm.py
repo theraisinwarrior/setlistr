@@ -214,3 +214,43 @@ def fetch_artist_setlist_page(artist_mbid: str, page: int, api_key: str) -> dict
     if resp.status_code != 200:
         raise SetlistFmError(f"setlist.fm returned an error (HTTP {resp.status_code}).")
     return compact_setlist_page(resp.json())
+
+
+def compact_setlist_detail_page(data: dict) -> dict:
+    """Like compact_setlist_page, but keeps what Predict the Setlist needs: each set's songs
+    in order, whether the set is an encore, the venue and the setlist link. Tape is dropped."""
+    shows = []
+    for sl in data.get("setlist", []) or []:
+        sets = []
+        for s in (sl.get("sets") or {}).get("set", []) or []:
+            songs = [{"name": song["name"], "cover": (song.get("cover") or {}).get("name", "")}
+                     for song in s.get("song", []) or []
+                     if song.get("name") and not song.get("tape", False)]
+            if songs:
+                sets.append({"encore": bool(s.get("encore")), "songs": songs})
+        venue = sl.get("venue") or {}
+        city = venue.get("city") or {}
+        shows.append({"date": sl.get("eventDate", ""), "venue": venue.get("name", ""),
+                      "city": city.get("name", ""), "url": sl.get("url", ""), "sets": sets})
+    return {"total": int(data.get("total", 0) or 0),
+            "per_page": int(data.get("itemsPerPage", 20) or 20), "shows": shows}
+
+
+def fetch_artist_setlist_detail_page(artist_mbid: str, page: int, api_key: str) -> dict:
+    """One page (20 setlists, newest first) with set structure kept. Raises SetlistFmError on
+    rate limits or errors, so failures are never cached."""
+    url = f"{API_BASE}/artist/{artist_mbid}/setlists?p={int(page)}"
+    try:
+        resp = _get(url, api_key)
+    except requests.RequestException:
+        raise SetlistFmError("Couldn't reach setlist.fm.")
+    time.sleep(0.5)  # stay under setlist.fm's request-rate limit
+    if resp is None:
+        raise SetlistFmError("Couldn't reach setlist.fm.")
+    if resp.status_code == 404:
+        return {"total": 0, "per_page": 20, "shows": []}
+    if resp.status_code == 429:
+        raise SetlistFmError("setlist.fm is rate-limiting requests.")
+    if resp.status_code != 200:
+        raise SetlistFmError(f"setlist.fm returned an error (HTTP {resp.status_code}).")
+    return compact_setlist_detail_page(resp.json())
