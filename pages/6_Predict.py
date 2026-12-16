@@ -5,9 +5,9 @@ import pandas as pd
 import spotipy
 import streamlit as st
 
-from analytics.predict import (BASELINE, DEFAULT, LOOKBACK, MIN_CALIBRATION_SHOWS, backtest, backtest_targets,
-                               calibrate, clean_shows, compare_actual, cover_artists,
-                               expected_song_count, find_show, predict, show_songs)
+from analytics.predict import (BASELINE, DEFAULT, LOOKBACK, MIN_CALIBRATION_SHOWS, TOUR_LEAN, backtest,
+                               backtest_targets, calibrate, clean_shows, compare_actual, cover_artists,
+                               current_tour, expected_song_count, find_show, predict, show_songs)
 from data.store import get_artist_setlist_detail_page
 from services.auth import get_active_token, get_authorize_url, get_setlist_api_key, is_spotify_connected
 from services.setlistfm import SetlistFmError, get_mbid_from_name
@@ -65,12 +65,27 @@ if not shows:
     st.stop()
 
 used = shows[:int(lookback)]
+
+# Tour bias: shows from other tours can count less, or not at all. "This tour" is the latest
+# show's tour name on setlist.fm; the backtest uses the latest earlier show's tour each time.
+TOUR_MODES = {"All shows equally": 1.0, "Lean on this tour": TOUR_LEAN, "This tour only": 0.0}
+tour = current_tour(used)
+tour_n = sum(s.get("tour", "") == tour for s in used) if tour else 0
+mode = st.radio(f"Current tour: {tour} ({tour_n} of {len(used)} shows)" if tour
+                else "Current tour: setlist.fm has no tour name for the latest show",
+                list(TOUR_MODES), horizontal=True, key="pred_tour", disabled=not tour,
+                help=f"Lean counts shows from other tours at {TOUR_LEAN:.0%} weight. "
+                     "Check the backtest below to see whether it helps for this artist.")
+tour_weight = TOUR_MODES[mode] if tour else 1.0
+
 targets = backtest_targets(shows, int(lookback), BACKTEST_SHOWS)  # each uses only earlier shows
-bt = backtest(shows, DEFAULT, int(lookback), targets)
+bt = backtest(shows, DEFAULT, int(lookback), targets, tour_weight)
 bt_base = backtest(shows, BASELINE, int(lookback), targets)
+bt_all = backtest(shows, DEFAULT, int(lookback), targets) if tour_weight < 1 else None
 calib = calibrate(bt)
-rows = predict(shows, DEFAULT, int(lookback), calibration=calib)
-expected = expected_song_count(shows)
+rows = predict(shows, DEFAULT, int(lookback), calibration=calib, tour_weight=tour_weight)
+expected = expected_song_count([s for s in used if s.get("tour", "") == tour] if tour_weight == 0
+                               else shows)
 
 st.subheader(f"{artist} · {day:%b %d, %Y}")
 m1, m2, m3 = st.columns(3)
@@ -82,7 +97,16 @@ if bt["shows"]:
     m3.metric("Backtest", f"{bt['rate']:.0%}", f"{100 * (bt['rate'] - bt_base['rate']):+.1f} pts vs. last-12 only",
               help=f"Replaying the last {len(bt['shows'])} shows with only earlier data, "
                    f"{bt['hits']} of the {bt['n']} top-N picks were played (N = that night's song count). "
-                   f"Ranking by last-12 play rate alone got {bt_base['hits']}.")
+                   f"Ranking by last-12 play rate alone got {bt_base['hits']}."
+                   + (f" Counting all tours equally got {bt_all['hits']}." if bt_all else ""))
+if bt_all and bt["shows"]:
+    better = bt["hits"] - bt_all["hits"]
+    margin = max(2, round(0.01 * bt["n"]))  # smaller gaps are noise
+    st.caption(f"Tour setting in the backtest: {bt['hits']} hits vs. {bt_all['hits']} counting all tours "
+               f"equally ({'+' if better >= 0 else ''}{better}). "
+               + ("It helps for this artist." if better > margin else
+                  "It hurts for this artist, so All shows equally is the better pick." if better < -margin else
+                  "That's about the same, within a song or two."))
 
 if calib:
     value_col, value_label = "Odds", "Odds"
@@ -122,8 +146,10 @@ if bt["shows"]:
         st.dataframe(pd.DataFrame([{"Date": s["date"].strftime("%m-%d-%Y"), "Venue": s["venue"],
                                     "Top-N Hits": f"{s['hits']}/{s['n']}",
                                     "Last-12 Only": f"{b['hits']}/{b['n']}",
+                                    **({"All Tours Equally": f"{a['hits']}/{a['n']}"} if bt_all else {}),
                                     "Hit Rate": round(100 * s["hits"] / s["n"])}
-                                   for s, b in zip(bt["shows"], bt_base["shows"])]),
+                                   for s, b, a in zip(bt["shows"], bt_base["shows"],
+                                                      (bt_all or bt_base)["shows"])]),
                      hide_index=True, use_container_width=True,
                      column_config={"Hit Rate": st.column_config.NumberColumn(format="%d%%")})
 

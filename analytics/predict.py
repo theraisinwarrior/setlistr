@@ -28,6 +28,7 @@ RECENT_N = 12         # the "last 12" window (rate, trend, expected song count, 
 MIN_SONGS = 3         # setlists with fewer songs are snippets or partial logs
 PARTIAL_SHARE = 0.5   # ... and so are setlists under half the median length around them
 MIN_HISTORY = 15      # a backtested show needs at least this many earlier shows
+TOUR_LEAN = 0.25      # "lean on this tour": shows from other tours count a quarter as much
 MIN_CALIBRATION_SHOWS = 20  # backtested shows needed before scores are shown as % odds
 TREND_GAP = 0.15      # last-12 rate this far above/below the overall rate = trending up/down
 
@@ -112,7 +113,8 @@ def clean_shows(pages_or_shows, before=None, min_songs: int = MIN_SONGS) -> list
             continue
         songs = show_songs(sh)
         if len(songs) >= min_songs:
-            out.append({"date": d, "venue": sh.get("venue", ""), "url": sh.get("url", ""), "songs": songs})
+            out.append({"date": d, "venue": sh.get("venue", ""), "url": sh.get("url", ""),
+                        "tour": (sh.get("tour") or "").strip(), "songs": songs})
     return drop_partial(out)
 
 
@@ -161,15 +163,35 @@ def _matrix(shows: list):
     return ids, [display[s] for s in ids], plays
 
 
-def _scores(hist: np.ndarray, w: Weights) -> np.ndarray:
-    """Scores for every song column, from history rows (newest first)."""
+def tour_weights(tours: list, tour_weight: float = 1.0) -> np.ndarray:
+    """Per-show weights: 1 for shows on the latest show's tour, tour_weight for the rest.
+    All 1s when the latest show has no tour name on setlist.fm."""
+    current = tours[0] if tours else ""
+    if not current or tour_weight >= 1:
+        return np.ones(len(tours))
+    return np.array([1.0 if t == current else tour_weight for t in tours])
+
+
+def current_tour(shows: list) -> str:
+    return shows[0].get("tour", "") if shows else ""
+
+
+def _scores(hist: np.ndarray, w: Weights, sw=None) -> np.ndarray:
+    """Scores for every song column, from history rows (newest first).
+
+    sw: optional per-show weights (see tour_weights). Rows weighted 0 are dropped, so
+    "this tour only" also limits the last-12 window and streaks to the tour.
+    """
+    if sw is not None:
+        hist, sw = hist[sw > 0], sw[sw > 0]
     n = hist.shape[0]
     if n == 0:
         return np.zeros(hist.shape[1])
-    decay = 0.5 ** (np.arange(n) / w.half_life)
+    sw = np.ones(n) if sw is None else sw
+    decay = 0.5 ** (np.arange(n) / w.half_life) * sw
     recent = decay @ hist / decay.sum()
-    last12 = hist[:RECENT_N].mean(axis=0)
-    overall = hist.mean(axis=0)
+    last12 = sw[:RECENT_N] @ hist[:RECENT_N] / sw[:RECENT_N].sum()
+    overall = sw @ hist / sw.sum()
     total = w.recent + w.last12 + w.overall
     score = (w.recent * recent + w.last12 * last12 + w.overall * overall) / total
     if w.min_streak:
@@ -224,17 +246,22 @@ def _roles(shows: list) -> dict:
     return {sid: ", ".join(v) for sid, v in roles.items()}
 
 
-def predict(shows: list, weights: Weights = DEFAULT, lookback: int = LOOKBACK, calibration=None) -> list:
+def predict(shows: list, weights: Weights = DEFAULT, lookback: int = LOOKBACK, calibration=None,
+            tour_weight: float = 1.0) -> list:
     """Ranked rows for the next show, from cleaned past shows (newest first).
 
+    tour_weight: how much shows from other tours count (1 = same as this tour, 0 = only
+    this tour, where the table, roles and streaks then use just this tour's shows).
     Each row: song, id, score (0-1), odds (0-1 or None), last12, last12_n, plays, shows,
     trend, role, streak.
     """
     shows = shows[:lookback]
+    if tour_weight <= 0 and current_tour(shows):
+        shows = [s for s in shows if s.get("tour", "") == current_tour(shows)]
     if not shows:
         return []
     ids, names, plays = _matrix(shows)
-    score = _scores(plays, weights)
+    score = _scores(plays, weights, tour_weights([s.get("tour", "") for s in shows], tour_weight))
     l12 = plays[:RECENT_N]
     streaks = _streaks(plays)
     roles = _roles(shows)
@@ -259,10 +286,12 @@ def _ranked(score, hist) -> np.ndarray:
     return np.lexsort((-hist.sum(axis=0), -hist[:RECENT_N].sum(axis=0), -score))
 
 
-def _replay(shows: list, weights: Weights, lookback: int, targets):
+def _replay(shows: list, weights: Weights, lookback: int, targets, tour_weight: float = 1.0):
     """Yield (target index, ranked scores, ranked played 0/1, song count) for each target show,
-    using only shows dated strictly before it (a second set the same day doesn't count)."""
+    using only shows dated strictly before it (a second set the same day doesn't count).
+    The "current tour" is the latest earlier show's tour, as it would be before the show."""
     ids, _, plays = _matrix(shows)
+    tours = [s.get("tour", "") for s in shows]
     for t in targets:
         start = t + 1
         while start < len(shows) and shows[start]["date"] >= shows[t]["date"]:
@@ -270,7 +299,7 @@ def _replay(shows: list, weights: Weights, lookback: int, targets):
         hist = plays[start: start + lookback]
         seen = hist.any(axis=0)  # only songs played before the target can be predicted
         hist = hist[:, seen]
-        score = _scores(hist, weights)
+        score = _scores(hist, weights, tour_weights(tours[start: start + lookback], tour_weight))
         order = _ranked(score, hist)
         yield t, score[order], plays[t][seen][order], int(plays[t].sum())
 
@@ -283,7 +312,8 @@ def backtest_targets(shows: list, lookback: int = LOOKBACK, max_targets=None,
     return targets[:max_targets] if max_targets else targets
 
 
-def backtest(shows: list, weights: Weights = DEFAULT, lookback: int = LOOKBACK, targets=None) -> dict:
+def backtest(shows: list, weights: Weights = DEFAULT, lookback: int = LOOKBACK, targets=None,
+             tour_weight: float = 1.0) -> dict:
     """Replay past shows with only earlier data: how many of the top N predictions were played,
     with N = that show's actual song count.
 
@@ -291,7 +321,7 @@ def backtest(shows: list, weights: Weights = DEFAULT, lookback: int = LOOKBACK, 
     """
     targets = backtest_targets(shows, lookback) if targets is None else targets
     rows, pairs = [], []
-    for t, score, played, n in _replay(shows, weights, lookback, targets):
+    for t, score, played, n in _replay(shows, weights, lookback, targets, tour_weight):
         hits = int(played[:n].sum())
         rows.append({"date": shows[t]["date"], "venue": shows[t]["venue"], "hits": hits, "n": n})
         pairs.extend(zip(score.tolist(), played.tolist()))

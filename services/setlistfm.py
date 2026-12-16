@@ -231,7 +231,8 @@ def compact_setlist_detail_page(data: dict) -> dict:
         venue = sl.get("venue") or {}
         city = venue.get("city") or {}
         shows.append({"date": sl.get("eventDate", ""), "venue": venue.get("name", ""),
-                      "city": city.get("name", ""), "url": sl.get("url", ""), "sets": sets})
+                      "city": city.get("name", ""), "url": sl.get("url", ""),
+                      "tour": (sl.get("tour") or {}).get("name", ""), "sets": sets})
     return {"total": int(data.get("total", 0) or 0),
             "per_page": int(data.get("itemsPerPage", 20) or 20), "shows": shows}
 
