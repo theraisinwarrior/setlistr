@@ -225,6 +225,8 @@ def wrapped_summary(df_att: pd.DataFrame, year=None, rare_table=None, pop_table=
 def highlight_lines(w: dict) -> list:
     """[(label, value)] shown on the card and in the downloadable image, in order."""
     out = [("Top artist", w["top_artist_label"]), ("Top venue", w["top_venue_label"])]
+    if "biggest_act" in w:
+        out.append(("Biggest act", w["biggest_act"]))
     if "smallest_act" in w:
         out.append(("Smallest act you caught", w["smallest_act"]))
     if "rarest_song" in w:
@@ -235,6 +237,4 @@ def highlight_lines(w: dict) -> list:
         out.append(("Marathon set", w["marathon"]))
     if "glow_up" in w:
         out.append(("Saw them before they blew up", w["glow_up"]))
-    if "farthest" in w:
-        out.append(("Farthest trip", w["farthest"]))
-    return out
+    return out  # farthest trip is shown below the card, to keep the image phone-sized

@@ -176,13 +176,13 @@ with d1:
     st.markdown(f"**🎬 First show:** {w['first_show']}")
     st.markdown(f"**🎬 Last show:** {w['last_show']}")
 with d2:
+    if "farthest" in w:
+        st.markdown(f"**🧭 Farthest trip:** {w['farthest']}")
     if "miles" in w:
         st.markdown(f"**🚗 Miles traveled:** about {w['miles']:,} round trip from home")
     st.markdown(f"**🎤 Sets seen:** {w['sets']} (openers and headliners)")
     if w.get("openers"):
         st.markdown(f"**🌱 Opening sets caught:** {w['openers']}")
-    if "biggest_act" in w:
-        st.markdown(f"**🏟️ Biggest act:** {w['biggest_act']}")
     if year is not None and year == datetime.now().year:
         st.caption("This year isn't over yet, so the numbers will keep growing.")
 if not is_owner:
