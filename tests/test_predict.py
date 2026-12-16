@@ -156,3 +156,53 @@ def test_calibration_is_monotone_and_needs_enough_shows(lcd):
     assert 0 <= P.apply_calibration(points, 0.5) <= 1
     few = dict(full, shows=full["shows"][:5])
     assert P.calibrate(few) is None
+
+
+# ---------------------------------------------------------------- tour bias
+
+def _tour_history():
+    """46 shows, newest first: 6 on a new tour that rotates in new songs M-R (each played at
+    4 of the 6, so no streak), then 40 on an old tour where G-L were staples."""
+    shows, day = [], date(2026, 12, 1).toordinal()
+    new = ["M", "N", "O", "P", "Q", "R"]
+    for i in range(6):
+        rotation = [s for k, s in enumerate(new) if (k + i) % 3 != 0]  # 4 of the 6 each night
+        shows.append(dict(_show(date.fromordinal(day - i), list("ABCDEF") + rotation), tour="New Tour"))
+    for i in range(6, 46):
+        shows.append(dict(_show(date.fromordinal(day - i), list("ABCDEFGHIJKL")), tour="Old Tour"))
+    return shows
+
+
+def test_compact_page_keeps_tour_name(page):
+    assert page["shows"][1]["tour"] == "Test Tour 2026"
+    assert P.clean_shows([page], before=date(2026, 12, 13))[0]["tour"] == "Test Tour 2026"
+
+
+def test_tour_weights():
+    assert list(P.tour_weights(["A", "A", "B"], 0.25)) == [1, 1, 0.25]
+    assert list(P.tour_weights(["", "A", "B"], 0.0)) == [1, 1, 1]  # no tour name: no bias
+    assert list(P.tour_weights(["A", "B"], 1.0)) == [1, 1]
+
+
+def test_tour_bias_ranks_new_tour_songs_higher():
+    shows = _tour_history()
+    def rank(rows, song):
+        return [r["song"] for r in rows].index(song)
+    equal = P.predict(shows, P.DEFAULT)
+    lean = P.predict(shows, P.DEFAULT, tour_weight=P.TOUR_LEAN)
+    only = P.predict(shows, P.DEFAULT, tour_weight=0.0)
+    assert rank(equal, "M") > rank(equal, "G")   # old staples still win when all tours count
+    assert rank(only, "M") < 12 and "G" not in [r["song"] for r in only]
+    assert lean[rank(lean, "M")]["score"] > equal[rank(equal, "M")]["score"]
+    assert only[0]["shows"] == 6                  # the table only counts this tour's shows
+
+
+def test_tour_bias_in_backtest_uses_the_earlier_shows_tour():
+    shows = _tour_history()
+    targets = [0, 1, 2]  # new-tour shows that have earlier new-tour shows to learn from
+    equal = P.backtest(shows, P.DEFAULT, targets=targets)
+    only = P.backtest(shows, P.DEFAULT, targets=targets, tour_weight=0.0)
+    assert only["hits"] > equal["hits"]
+    # The first show of the new tour is predicted from the old tour (its own tour isn't known yet).
+    first = P.backtest(shows, P.DEFAULT, targets=[5], tour_weight=0.0)
+    assert first["hits"] == P.backtest(shows, P.DEFAULT, targets=[5])["hits"]
