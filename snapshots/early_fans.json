@@ -1,6 +1,6 @@
 {
  "kind": "early_fans",
- "created": "2026-10-18",
+ "created": "2026-12-16",
  "rows": [
   {
    "Artist": "Jalen Ngonda",
@@ -9,8 +9,8 @@
    "Venue": "Beacon Theatre",
    "Later Headlined": "Rough Trade Below (Jun 2026)",
    "Shows Before": 11,
-   "Shows Since": 196,
-   "Glow-up": "\u00d717.8"
+   "Shows Since": 223,
+   "Glow-up": "\u00d720.3"
   },
   {
    "Artist": "Mikaela Davis",
@@ -19,8 +19,8 @@
    "Venue": "Brooklyn Steel",
    "Later Headlined": "",
    "Shows Before": 22,
-   "Shows Since": 159,
-   "Glow-up": "\u00d77.2"
+   "Shows Since": 161,
+   "Glow-up": "\u00d77.3"
   },
   {
    "Artist": "Mattiel",
@@ -29,8 +29,8 @@
    "Venue": "Brooklyn Steel",
    "Later Headlined": "",
    "Shows Before": 23,
-   "Shows Since": 127,
-   "Glow-up": "\u00d75.5"
+   "Shows Since": 128,
+   "Glow-up": "\u00d75.6"
   },
   {
    "Artist": "Shawn Mendes",
@@ -39,8 +39,8 @@
    "Venue": "MetLife Stadium",
    "Later Headlined": "",
    "Shows Before": 85,
-   "Shows Since": 444,
-   "Glow-up": "\u00d75.2"
+   "Shows Since": 448,
+   "Glow-up": "\u00d75.3"
   },
   {
    "Artist": "Sure Sure",
@@ -59,8 +59,18 @@
    "Venue": "Brooklyn Paramount",
    "Later Headlined": "",
    "Shows Before": 7,
-   "Shows Since": 25,
-   "Glow-up": "\u00d73.6"
+   "Shows Since": 26,
+   "Glow-up": "\u00d73.7"
+  },
+  {
+   "Artist": "Infinity Song",
+   "Opened For": "Lake Street Dive",
+   "Date": "Sep 14, 2024",
+   "Venue": "Madison Square Garden",
+   "Later Headlined": "",
+   "Shows Before": 30,
+   "Shows Since": 77,
+   "Glow-up": "\u00d72.6"
   },
   {
    "Artist": "Vance Joy",
@@ -71,16 +81,6 @@
    "Shows Before": 181,
    "Shows Since": 433,
    "Glow-up": "\u00d72.4"
-  },
-  {
-   "Artist": "Infinity Song",
-   "Opened For": "Lake Street Dive",
-   "Date": "Sep 14, 2024",
-   "Venue": "Madison Square Garden",
-   "Later Headlined": "",
-   "Shows Before": 30,
-   "Shows Since": 65,
-   "Glow-up": "\u00d72.2"
   },
   {
    "Artist": "Trousdale",
@@ -99,7 +99,17 @@
    "Venue": "MetLife Stadium",
    "Later Headlined": "",
    "Shows Before": 115,
-   "Shows Since": 185,
+   "Shows Since": 196,
+   "Glow-up": "\u00d71.7"
+  },
+  {
+   "Artist": "MARIS",
+   "Opened For": "Melt",
+   "Date": "Nov 16, 2024",
+   "Venue": "Brooklyn Steel",
+   "Later Headlined": "",
+   "Shows Before": 40,
+   "Shows Since": 62,
    "Glow-up": "\u00d71.6"
   },
   {
@@ -123,16 +133,6 @@
    "Glow-up": "\u00d71.4"
   },
   {
-   "Artist": "MARIS",
-   "Opened For": "Melt",
-   "Date": "Nov 16, 2024",
-   "Venue": "Brooklyn Steel",
-   "Later Headlined": "",
-   "Shows Before": 40,
-   "Shows Since": 51,
-   "Glow-up": "\u00d71.3"
-  },
-  {
    "Artist": "Camila Cabello",
    "Opened For": "Taylor Swift",
    "Date": "Jul 21, 2018",
@@ -141,6 +141,16 @@
    "Shows Before": 116,
    "Shows Since": 137,
    "Glow-up": "\u00d71.2"
+  },
+  {
+   "Artist": "Palmyra",
+   "Opened For": "The Backseat Lovers",
+   "Date": "Jun 05, 2025",
+   "Venue": "Warsaw",
+   "Later Headlined": "",
+   "Shows Before": 34,
+   "Shows Since": 36,
+   "Glow-up": "\u00d71.1"
   },
   {
    "Artist": "Milo Greene",
@@ -153,22 +163,12 @@
    "Glow-up": "\u00d71.0"
   },
   {
-   "Artist": "Palmyra",
-   "Opened For": "The Backseat Lovers",
-   "Date": "Jun 05, 2025",
-   "Venue": "Warsaw",
-   "Later Headlined": "",
-   "Shows Before": 34,
-   "Shows Since": 33,
-   "Glow-up": "\u00d71.0"
-  },
-  {
    "Artist": "GAYLE",
    "Opened For": "Taylor Swift",
    "Date": "May 26, 2023",
    "Venue": "MetLife Stadium",
    "Later Headlined": "",
-   "Shows Before": 62,
+   "Shows Before": 63,
    "Shows Since": 60,
    "Glow-up": "\u00d71.0"
   },
@@ -180,6 +180,16 @@
    "Later Headlined": "",
    "Shows Before": 302,
    "Shows Since": 276,
+   "Glow-up": "\u00d70.9"
+  },
+  {
+   "Artist": "American Authors",
+   "Opened For": "The Revivalists",
+   "Date": "Jan 16, 2019",
+   "Venue": "Beacon Theatre",
+   "Later Headlined": "",
+   "Shows Before": 330,
+   "Shows Since": 281,
    "Glow-up": "\u00d70.9"
   },
   {
@@ -198,8 +208,18 @@
    "Date": "Sep 24, 2014",
    "Venue": "Barclays Center",
    "Later Headlined": "",
-   "Shows Before": 611,
-   "Shows Since": 442,
+   "Shows Before": 612,
+   "Shows Since": 447,
+   "Glow-up": "\u00d70.7"
+  },
+  {
+   "Artist": "Hannah Jadagu",
+   "Opened For": "Del Water Gap",
+   "Date": "Jan 22, 2026",
+   "Venue": "Brooklyn Paramount",
+   "Later Headlined": "",
+   "Shows Before": 41,
+   "Shows Since": 29,
    "Glow-up": "\u00d70.7"
   },
   {
@@ -209,7 +229,7 @@
    "Venue": "MetLife Stadium",
    "Later Headlined": "",
    "Shows Before": 487,
-   "Shows Since": 338,
+   "Shows Since": 341,
    "Glow-up": "\u00d70.7"
   },
   {
@@ -219,18 +239,8 @@
    "Venue": "Madison Square Garden",
    "Later Headlined": "",
    "Shows Before": 66,
-   "Shows Since": 44,
+   "Shows Since": 45,
    "Glow-up": "\u00d70.7"
-  },
-  {
-   "Artist": "American Authors",
-   "Opened For": "The Revivalists",
-   "Date": "Jan 16, 2019",
-   "Venue": "Beacon Theatre",
-   "Later Headlined": "",
-   "Shows Before": 330,
-   "Shows Since": 214,
-   "Glow-up": "\u00d70.6"
   },
   {
    "Artist": "Heaven & Hell",
@@ -249,7 +259,7 @@
    "Venue": "Barclays Center",
    "Later Headlined": "",
    "Shows Before": 377,
-   "Shows Since": 195,
+   "Shows Since": 196,
    "Glow-up": "\u00d70.5"
   },
   {
@@ -258,8 +268,8 @@
    "Date": "Oct 29, 2025",
    "Venue": "Madison Square Garden",
    "Later Headlined": "",
-   "Shows Before": 160,
-   "Shows Since": 73,
+   "Shows Before": 161,
+   "Shows Since": 76,
    "Glow-up": "\u00d70.5"
   },
   {
@@ -273,13 +283,23 @@
    "Glow-up": "\u00d70.4"
   },
   {
+   "Artist": "Thee Sinseers",
+   "Opened For": "St. Paul & The Broken Bones",
+   "Date": "Apr 25, 2026",
+   "Venue": "Brooklyn Paramount",
+   "Later Headlined": "",
+   "Shows Before": 73,
+   "Shows Since": 28,
+   "Glow-up": "\u00d70.4"
+  },
+  {
    "Artist": "Modest Mouse",
    "Opened For": "The Black Keys",
    "Date": "Oct 15, 2019",
    "Venue": "Barclays Center",
    "Later Headlined": "",
    "Shows Before": 1245,
-   "Shows Since": 462,
+   "Shows Since": 471,
    "Glow-up": "\u00d70.4"
   },
   {
@@ -289,7 +309,17 @@
    "Venue": "The Knitting Factory",
    "Later Headlined": "",
    "Shows Before": 47,
-   "Shows Since": 16,
+   "Shows Since": 17,
+   "Glow-up": "\u00d70.4"
+  },
+  {
+   "Artist": "Quarters",
+   "Opened For": "Kaleo",
+   "Date": "Sep 14, 2025",
+   "Venue": "Hackensack Meridian Health Theatre",
+   "Later Headlined": "",
+   "Shows Before": 102,
+   "Shows Since": 35,
    "Glow-up": "\u00d70.3"
   },
   {
@@ -303,43 +333,13 @@
    "Glow-up": "\u00d70.3"
   },
   {
-   "Artist": "Quarters",
-   "Opened For": "Kaleo",
-   "Date": "Sep 14, 2025",
-   "Venue": "Hackensack Meridian Health Theatre",
-   "Later Headlined": "",
-   "Shows Before": 102,
-   "Shows Since": 30,
-   "Glow-up": "\u00d70.3"
-  },
-  {
-   "Artist": "Hannah Jadagu",
-   "Opened For": "Del Water Gap",
-   "Date": "Jan 22, 2026",
-   "Venue": "Brooklyn Paramount",
-   "Later Headlined": "",
-   "Shows Before": 41,
-   "Shows Since": 12,
-   "Glow-up": "\u00d70.3"
-  },
-  {
    "Artist": "Phantogram",
    "Opened For": "Queens of the Stone Age",
    "Date": "Aug 12, 2023",
    "Venue": "Forest Hills Stadium",
    "Later Headlined": "",
    "Shows Before": 565,
-   "Shows Since": 158,
-   "Glow-up": "\u00d70.3"
-  },
-  {
-   "Artist": "Thee Sinseers",
-   "Opened For": "St. Paul & The Broken Bones",
-   "Date": "Apr 25, 2026",
-   "Venue": "Brooklyn Paramount",
-   "Later Headlined": "",
-   "Shows Before": 72,
-   "Shows Since": 20,
+   "Shows Since": 159,
    "Glow-up": "\u00d70.3"
   },
   {
@@ -348,8 +348,8 @@
    "Date": "Jul 22, 2022",
    "Venue": "Northwell Health at Jones Beach Theater",
    "Later Headlined": "",
-   "Shows Before": 968,
-   "Shows Since": 250,
+   "Shows Before": 970,
+   "Shows Since": 265,
    "Glow-up": "\u00d70.3"
   },
   {
@@ -358,8 +358,8 @@
    "Date": "Dec 31, 2019",
    "Venue": "Barclays Center",
    "Later Headlined": "",
-   "Shows Before": 855,
-   "Shows Since": 188,
+   "Shows Before": 856,
+   "Shows Since": 202,
    "Glow-up": "\u00d70.2"
   },
   {
@@ -373,33 +373,13 @@
    "Glow-up": "\u00d70.2"
   },
   {
-   "Artist": "Sheryl Crow",
-   "Opened For": "Willie Nelson",
-   "Date": "Sep 08, 2017",
-   "Venue": "PNC Bank Arts Center",
-   "Later Headlined": "",
-   "Shows Before": 1879,
-   "Shows Since": 360,
-   "Glow-up": "\u00d70.2"
-  },
-  {
-   "Artist": "Gigi Perez",
-   "Opened For": "Noah Kahan",
-   "Date": "Jul 19, 2026",
-   "Venue": "Citi Field",
-   "Later Headlined": "",
-   "Shows Before": 111,
-   "Shows Since": 21,
-   "Glow-up": "\u00d70.2"
-  },
-  {
    "Artist": "Lawrence",
    "Opened For": "Lake Street Dive",
    "Date": "Sep 05, 2025",
    "Venue": "Westville Music Bowl",
    "Later Headlined": "Wellmont Theater (Oct 2025)",
-   "Shows Before": 304,
-   "Shows Since": 54,
+   "Shows Before": 305,
+   "Shows Since": 62,
    "Glow-up": "\u00d70.2"
   },
   {
@@ -409,7 +389,47 @@
    "Venue": "Beacon Theatre",
    "Later Headlined": "",
    "Shows Before": 61,
-   "Shows Since": 10,
+   "Shows Since": 12,
+   "Glow-up": "\u00d70.2"
+  },
+  {
+   "Artist": "Sheryl Crow",
+   "Opened For": "Willie Nelson",
+   "Date": "Sep 08, 2017",
+   "Venue": "PNC Bank Arts Center",
+   "Later Headlined": "",
+   "Shows Before": 1880,
+   "Shows Since": 364,
+   "Glow-up": "\u00d70.2"
+  },
+  {
+   "Artist": "Medium Build",
+   "Opened For": "Mumford & Sons",
+   "Date": "Aug 11, 2026",
+   "Venue": "Madison Square Garden",
+   "Later Headlined": "",
+   "Shows Before": 191,
+   "Shows Since": 36,
+   "Glow-up": "\u00d70.2"
+  },
+  {
+   "Artist": "Gigi Perez",
+   "Opened For": "Noah Kahan",
+   "Date": "Jul 19, 2026",
+   "Venue": "Citi Field",
+   "Later Headlined": "",
+   "Shows Before": 113,
+   "Shows Since": 21,
+   "Glow-up": "\u00d70.2"
+  },
+  {
+   "Artist": "Olivia Barton",
+   "Opened For": "Melt",
+   "Date": "Jan 24, 2026",
+   "Venue": "Racket",
+   "Later Headlined": "",
+   "Shows Before": 26,
+   "Shows Since": 4,
    "Glow-up": "\u00d70.2"
   },
   {
@@ -419,17 +439,7 @@
    "Venue": "The Paramount",
    "Later Headlined": "",
    "Shows Before": 42,
-   "Shows Since": 5,
-   "Glow-up": "\u00d70.1"
-  },
-  {
-   "Artist": "Olivia Barton",
-   "Opened For": "Melt",
-   "Date": "Jan 24, 2026",
-   "Venue": "Racket",
-   "Later Headlined": "",
-   "Shows Before": 26,
-   "Shows Since": 3,
+   "Shows Since": 6,
    "Glow-up": "\u00d70.1"
   },
   {
@@ -438,18 +448,18 @@
    "Date": "May 26, 2023",
    "Venue": "MetLife Stadium",
    "Later Headlined": "Madison Square Garden (Jun 2026)",
-   "Shows Before": 535,
-   "Shows Since": 50,
+   "Shows Before": 537,
+   "Shows Since": 76,
    "Glow-up": "\u00d70.1"
   },
   {
-   "Artist": "Wrabel",
-   "Opened For": "Oh Wonder",
-   "Date": "Apr 13, 2026",
-   "Venue": "Brooklyn Paramount",
+   "Artist": "zouz",
+   "Opened For": "Angine de Poitrine",
+   "Date": "Nov 17, 2026",
+   "Venue": "Brooklyn Steel",
    "Later Headlined": "",
-   "Shows Before": 68,
-   "Shows Since": 6,
+   "Shows Before": 93,
+   "Shows Since": 13,
    "Glow-up": "\u00d70.1"
   },
   {
@@ -459,17 +469,27 @@
    "Venue": "Radio City Music Hall",
    "Later Headlined": "",
    "Shows Before": 37,
-   "Shows Since": 3,
+   "Shows Since": 5,
    "Glow-up": "\u00d70.1"
   },
   {
-   "Artist": "Medium Build",
-   "Opened For": "Mumford & Sons",
-   "Date": "Aug 11, 2026",
-   "Venue": "Madison Square Garden",
+   "Artist": "Wrabel",
+   "Opened For": "Oh Wonder",
+   "Date": "Apr 13, 2026",
+   "Venue": "Brooklyn Paramount",
    "Later Headlined": "",
-   "Shows Before": 188,
-   "Shows Since": 15,
+   "Shows Before": 69,
+   "Shows Since": 7,
+   "Glow-up": "\u00d70.1"
+  },
+  {
+   "Artist": "Fcukers",
+   "Opened For": "The Strokes",
+   "Date": "Oct 02, 2026",
+   "Venue": "Flushing Meadows Corona Park",
+   "Later Headlined": "",
+   "Shows Before": 191,
+   "Shows Since": 16,
    "Glow-up": "\u00d70.1"
   },
   {
@@ -493,6 +513,16 @@
    "Glow-up": "\u00d70.1"
   },
   {
+   "Artist": "Bella Kay",
+   "Opened For": "Matt Quinn",
+   "Date": "Dec 07, 2026",
+   "Venue": "Brooklyn Bowl",
+   "Later Headlined": "",
+   "Shows Before": 42,
+   "Shows Since": 3,
+   "Glow-up": "\u00d70.1"
+  },
+  {
    "Artist": "The Japanese House",
    "Opened For": "Lorde",
    "Date": "Oct 01, 2025",
@@ -513,6 +543,36 @@
    "Glow-up": "\u00d70.1"
   },
   {
+   "Artist": "Wildermiss",
+   "Opened For": "Michigander",
+   "Date": "Nov 11, 2026",
+   "Venue": "Music Hall of Williamsburg",
+   "Later Headlined": "",
+   "Shows Before": 72,
+   "Shows Since": 4,
+   "Glow-up": "\u00d70.1"
+  },
+  {
+   "Artist": "Jamie xx",
+   "Opened For": "Harry Styles",
+   "Date": "Sep 16, 2026",
+   "Venue": "Madison Square Garden",
+   "Later Headlined": "",
+   "Shows Before": 439,
+   "Shows Since": 22,
+   "Glow-up": "\u00d70.1"
+  },
+  {
+   "Artist": "Waxahatchee",
+   "Opened For": "Lord Huron",
+   "Date": "Jul 30, 2025",
+   "Venue": "Madison Square Garden",
+   "Later Headlined": "",
+   "Shows Before": 733,
+   "Shows Since": 31,
+   "Glow-up": "\u00d70.0"
+  },
+  {
    "Artist": "Japanese Breakfast",
    "Opened For": "Chappell Roan",
    "Date": "Sep 24, 2025",
@@ -523,43 +583,13 @@
    "Glow-up": "\u00d70.0"
   },
   {
-   "Artist": "Waxahatchee",
-   "Opened For": "Lord Huron",
-   "Date": "Jul 30, 2025",
-   "Venue": "Madison Square Garden",
-   "Later Headlined": "",
-   "Shows Before": 732,
-   "Shows Since": 30,
-   "Glow-up": "\u00d70.0"
-  },
-  {
-   "Artist": "Jamie xx",
-   "Opened For": "Harry Styles",
-   "Date": "Sep 16, 2026",
-   "Venue": "Madison Square Garden",
-   "Later Headlined": "",
-   "Shows Before": 440,
-   "Shows Since": 12,
-   "Glow-up": "\u00d70.0"
-  },
-  {
-   "Artist": "Fcukers",
-   "Opened For": "The Strokes",
-   "Date": "Oct 02, 2026",
-   "Venue": "Flushing Meadows Corona Park",
-   "Later Headlined": "",
-   "Shows Before": 188,
-   "Shows Since": 5,
-   "Glow-up": "\u00d70.0"
-  },
-  {
    "Artist": "The Dip",
    "Opened For": "Lake Street Dive",
    "Date": "Aug 01, 2026",
    "Venue": "ParkStage",
    "Later Headlined": "",
    "Shows Before": 173,
-   "Shows Since": 4,
+   "Shows Since": 5,
    "Glow-up": "\u00d70.0"
   },
   {
@@ -569,7 +599,27 @@
    "Venue": "Lincoln Financial Field",
    "Later Headlined": "",
    "Shows Before": 1630,
-   "Shows Since": 8,
+   "Shows Since": 23,
+   "Glow-up": "\u00d70.0"
+  },
+  {
+   "Artist": "TV on the Radio",
+   "Opened For": "The Strokes",
+   "Date": "Oct 02, 2026",
+   "Venue": "Flushing Meadows Corona Park",
+   "Later Headlined": "",
+   "Shows Before": 693,
+   "Shows Since": 2,
+   "Glow-up": "\u00d70.0"
+  },
+  {
+   "Artist": "Brooke Combe",
+   "Opened For": "Jalen Ngonda",
+   "Date": "Dec 08, 2026",
+   "Venue": "Webster Hall",
+   "Later Headlined": "",
+   "Shows Before": 245,
+   "Shows Since": 0,
    "Glow-up": "\u00d70.0"
   },
   {
@@ -583,14 +633,24 @@
    "Glow-up": "\u00d70.0"
   },
   {
-   "Artist": "TV on the Radio",
-   "Opened For": "The Strokes",
-   "Date": "Oct 02, 2026",
-   "Venue": "Flushing Meadows Corona Park",
+   "Artist": "Taylor Meier",
+   "Opened For": "Matt Quinn",
+   "Date": "Dec 07, 2026",
+   "Venue": "Brooklyn Bowl",
    "Later Headlined": "",
-   "Shows Before": 693,
+   "Shows Before": 2,
    "Shows Since": 0,
-   "Glow-up": "\u00d70.0"
+   "Glow-up": "Too few shows logged"
+  },
+  {
+   "Artist": "Uncle Roy & Spice",
+   "Opened For": "Sir Woman",
+   "Date": "Nov 16, 2026",
+   "Venue": "Le Poisson Rouge",
+   "Later Headlined": "",
+   "Shows Before": 0,
+   "Shows Since": 1,
+   "Glow-up": "Too few shows logged"
   },
   {
    "Artist": "Dari Bay",
@@ -609,7 +669,7 @@
    "Venue": "Wellmont Theater",
    "Later Headlined": "",
    "Shows Before": 11,
-   "Shows Since": 2,
+   "Shows Since": 3,
    "Glow-up": "Too few shows logged"
   },
   {
@@ -619,7 +679,7 @@
    "Venue": "Forest Hills Stadium",
    "Later Headlined": "",
    "Shows Before": 7,
-   "Shows Since": 2,
+   "Shows Since": 3,
    "Glow-up": "Too few shows logged"
   },
   {

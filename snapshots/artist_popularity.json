@@ -1,28 +1,28 @@
 {
  "kind": "artist_popularity",
- "created": "2026-10-18",
+ "created": "2026-12-16",
  "rows": [
   {
    "Artist": "Willie Nelson",
-   "Shows Tracked": 5235,
+   "Shows Tracked": 5239,
    "Times Seen": 1,
    "Last Seen": "Sep 08, 2017"
   },
   {
    "Artist": "Bob Dylan",
-   "Shows Tracked": 4155,
+   "Shows Tracked": 4183,
    "Times Seen": 1,
    "Last Seen": "Jul 21, 2026"
   },
   {
    "Artist": "The Doobie Brothers",
-   "Shows Tracked": 3168,
+   "Shows Tracked": 3170,
    "Times Seen": 1,
    "Last Seen": "Jun 28, 2009"
   },
   {
    "Artist": "Bruce Springsteen",
-   "Shows Tracked": 3003,
+   "Shows Tracked": 3004,
    "Times Seen": 1,
    "Last Seen": "May 14, 2026"
   },
@@ -34,67 +34,67 @@
   },
   {
    "Artist": "Jimmy Buffett",
-   "Shows Tracked": 2769,
+   "Shows Tracked": 2771,
    "Times Seen": 2,
    "Last Seen": "Aug 15, 2017"
   },
   {
    "Artist": "Buddy Guy",
-   "Shows Tracked": 2758,
+   "Shows Tracked": 2770,
    "Times Seen": 1,
    "Last Seen": "Oct 01, 2026"
   },
   {
    "Artist": "Judas Priest",
-   "Shows Tracked": 2717,
+   "Shows Tracked": 2724,
    "Times Seen": 1,
    "Last Seen": "Aug 10, 2008"
   },
   {
    "Artist": "Dropkick Murphys",
-   "Shows Tracked": 2620,
+   "Shows Tracked": 2631,
    "Times Seen": 1,
    "Last Seen": "Sep 15, 2007"
   },
   {
    "Artist": "Sheryl Crow",
-   "Shows Tracked": 2240,
+   "Shows Tracked": 2245,
    "Times Seen": 1,
    "Last Seen": "Sep 08, 2017"
   },
   {
    "Artist": "Various Artists",
-   "Shows Tracked": 2151,
+   "Shows Tracked": 2222,
    "Times Seen": 1,
    "Last Seen": "Oct 01, 2026"
   },
   {
    "Artist": "Modest Mouse",
-   "Shows Tracked": 1710,
+   "Shows Tracked": 1717,
    "Times Seen": 1,
    "Last Seen": "Oct 15, 2019"
   },
   {
    "Artist": "Queens of the Stone Age",
-   "Shows Tracked": 1639,
+   "Shows Tracked": 1655,
    "Times Seen": 2,
    "Last Seen": "Aug 13, 2026"
   },
   {
    "Artist": "Foo Fighters",
-   "Shows Tracked": 1625,
+   "Shows Tracked": 1634,
    "Times Seen": 1,
    "Last Seen": "Aug 13, 2026"
   },
   {
    "Artist": "Eagles",
-   "Shows Tracked": 1611,
+   "Shows Tracked": 1620,
    "Times Seen": 1,
    "Last Seen": "May 31, 2008"
   },
   {
    "Artist": "Depeche Mode",
-   "Shows Tracked": 1537,
+   "Shows Tracked": 1538,
    "Times Seen": 1,
    "Last Seen": "Aug 03, 2009"
   },
@@ -106,20 +106,20 @@
   },
   {
    "Artist": "Tedeschi Trucks Band",
-   "Shows Tracked": 1246,
+   "Shows Tracked": 1256,
    "Times Seen": 3,
    "Last Seen": "Mar 18, 2026"
   },
   {
-   "Artist": "The Black Keys",
-   "Shows Tracked": 1223,
-   "Times Seen": 3,
+   "Artist": "Band of Horses",
+   "Shows Tracked": 1236,
+   "Times Seen": 1,
    "Last Seen": "Jul 22, 2022"
   },
   {
-   "Artist": "Band of Horses",
-   "Shows Tracked": 1220,
-   "Times Seen": 1,
+   "Artist": "The Black Keys",
+   "Shows Tracked": 1226,
+   "Times Seen": 3,
    "Last Seen": "Jul 22, 2022"
   },
   {
@@ -130,43 +130,43 @@
   },
   {
    "Artist": "Mumford & Sons",
-   "Shows Tracked": 1188,
+   "Shows Tracked": 1191,
    "Times Seen": 1,
    "Last Seen": "Aug 11, 2026"
   },
   {
    "Artist": "Taylor Swift",
-   "Shows Tracked": 1154,
+   "Shows Tracked": 1155,
    "Times Seen": 5,
    "Last Seen": "May 27, 2023"
   },
   {
    "Artist": "Bad Company",
-   "Shows Tracked": 1114,
+   "Shows Tracked": 1117,
    "Times Seen": 1,
    "Last Seen": "Jun 28, 2009"
   },
   {
+   "Artist": "Linkin Park",
+   "Shows Tracked": 1062,
+   "Times Seen": 1,
+   "Last Seen": "Jul 29, 2025"
+  },
+  {
    "Artist": "Cage the Elephant",
-   "Shows Tracked": 1054,
+   "Shows Tracked": 1060,
    "Times Seen": 1,
    "Last Seen": "Sep 24, 2014"
   },
   {
    "Artist": "Mac DeMarco",
-   "Shows Tracked": 1044,
+   "Shows Tracked": 1059,
    "Times Seen": 1,
    "Last Seen": "Dec 31, 2019"
   },
   {
-   "Artist": "Linkin Park",
-   "Shows Tracked": 1042,
-   "Times Seen": 1,
-   "Last Seen": "Jul 29, 2025"
-  },
-  {
    "Artist": "Gary Clark Jr.",
-   "Shows Tracked": 1018,
+   "Shows Tracked": 1025,
    "Times Seen": 1,
    "Last Seen": "Jun 03, 2026"
   },
@@ -178,45 +178,57 @@
   },
   {
    "Artist": "St. Paul & The Broken Bones",
-   "Shows Tracked": 943,
+   "Shows Tracked": 962,
    "Times Seen": 3,
    "Last Seen": "Apr 25, 2026"
   },
   {
    "Artist": "The Revivalists",
-   "Shows Tracked": 893,
+   "Shows Tracked": 903,
    "Times Seen": 1,
    "Last Seen": "Jan 16, 2019"
   },
   {
-   "Artist": "Charli xcx",
-   "Shows Tracked": 826,
-   "Times Seen": 1,
-   "Last Seen": "Jul 21, 2018"
-  },
-  {
    "Artist": "Goose",
-   "Shows Tracked": 819,
+   "Shows Tracked": 840,
    "Times Seen": 1,
    "Last Seen": "Jul 02, 2026"
   },
   {
+   "Artist": "Charli xcx",
+   "Shows Tracked": 829,
+   "Times Seen": 1,
+   "Last Seen": "Jul 21, 2018"
+  },
+  {
    "Artist": "Preservation Hall Jazz Band",
-   "Shows Tracked": 774,
+   "Shows Tracked": 779,
    "Times Seen": 1,
    "Last Seen": "Dec 02, 2025"
   },
   {
+   "Artist": "LCD Soundsystem",
+   "Shows Tracked": 777,
+   "Times Seen": 1,
+   "Last Seen": "Dec 13, 2026"
+  },
+  {
    "Artist": "Lake Street Dive",
-   "Shows Tracked": 770,
+   "Shows Tracked": 777,
    "Times Seen": 7,
    "Last Seen": "Aug 01, 2026"
   },
   {
    "Artist": "Waxahatchee",
-   "Shows Tracked": 763,
+   "Shows Tracked": 765,
    "Times Seen": 1,
    "Last Seen": "Jul 30, 2025"
+  },
+  {
+   "Artist": "The Strokes",
+   "Shows Tracked": 751,
+   "Times Seen": 2,
+   "Last Seen": "Oct 02, 2026"
   },
   {
    "Artist": "Vampire Weekend",
@@ -225,14 +237,8 @@
    "Last Seen": "Sep 16, 2025"
   },
   {
-   "Artist": "The Strokes",
-   "Shows Tracked": 737,
-   "Times Seen": 2,
-   "Last Seen": "Oct 02, 2026"
-  },
-  {
    "Artist": "Phantogram",
-   "Shows Tracked": 724,
+   "Shows Tracked": 725,
    "Times Seen": 1,
    "Last Seen": "Aug 12, 2023"
   },
@@ -244,9 +250,15 @@
   },
   {
    "Artist": "TV on the Radio",
-   "Shows Tracked": 694,
+   "Shows Tracked": 696,
    "Times Seen": 1,
    "Last Seen": "Oct 02, 2026"
+  },
+  {
+   "Artist": "Lord Huron",
+   "Shows Tracked": 662,
+   "Times Seen": 1,
+   "Last Seen": "Jul 30, 2025"
   },
   {
    "Artist": "Dua Lipa",
@@ -255,14 +267,8 @@
    "Last Seen": "Sep 18, 2025"
   },
   {
-   "Artist": "Lord Huron",
-   "Shows Tracked": 644,
-   "Times Seen": 1,
-   "Last Seen": "Jul 30, 2025"
-  },
-  {
    "Artist": "Mt. Joy",
-   "Shows Tracked": 625,
+   "Shows Tracked": 627,
    "Times Seen": 3,
    "Last Seen": "Sep 17, 2026"
   },
@@ -273,6 +279,18 @@
    "Last Seen": "Jul 10, 2015"
   },
   {
+   "Artist": "Phoebe Bridgers",
+   "Shows Tracked": 614,
+   "Times Seen": 3,
+   "Last Seen": "Jun 04, 2026"
+  },
+  {
+   "Artist": "American Authors",
+   "Shows Tracked": 612,
+   "Times Seen": 1,
+   "Last Seen": "Jan 16, 2019"
+  },
+  {
    "Artist": "Japanese Breakfast",
    "Shows Tracked": 605,
    "Times Seen": 1,
@@ -280,19 +298,19 @@
   },
   {
    "Artist": "Kaleo",
-   "Shows Tracked": 590,
+   "Shows Tracked": 593,
    "Times Seen": 1,
    "Last Seen": "Sep 14, 2025"
   },
   {
-   "Artist": "Phoebe Bridgers",
-   "Shows Tracked": 587,
-   "Times Seen": 3,
-   "Last Seen": "Jun 04, 2026"
+   "Artist": "Noah Kahan",
+   "Shows Tracked": 590,
+   "Times Seen": 1,
+   "Last Seen": "Jul 19, 2026"
   },
   {
    "Artist": "Leon Bridges",
-   "Shows Tracked": 584,
+   "Shows Tracked": 587,
    "Times Seen": 1,
    "Last Seen": "Oct 06, 2018"
   },
@@ -310,15 +328,9 @@
   },
   {
    "Artist": "Hinds",
-   "Shows Tracked": 573,
+   "Shows Tracked": 574,
    "Times Seen": 1,
    "Last Seen": "Dec 31, 2019"
-  },
-  {
-   "Artist": "Noah Kahan",
-   "Shows Tracked": 571,
-   "Times Seen": 1,
-   "Last Seen": "Jul 19, 2026"
   },
   {
    "Artist": "Fleet Foxes",
@@ -327,26 +339,20 @@
    "Last Seen": "Aug 02, 2017"
   },
   {
-   "Artist": "American Authors",
-   "Shows Tracked": 545,
-   "Times Seen": 1,
-   "Last Seen": "Jan 16, 2019"
-  },
-  {
    "Artist": "Whitney",
-   "Shows Tracked": 539,
+   "Shows Tracked": 543,
    "Times Seen": 2,
    "Last Seen": "Apr 09, 2026"
   },
   {
    "Artist": "Shawn Mendes",
-   "Shows Tracked": 530,
+   "Shows Tracked": 534,
    "Times Seen": 1,
    "Last Seen": "Jul 10, 2015"
   },
   {
    "Artist": "Snail Mail",
-   "Shows Tracked": 526,
+   "Shows Tracked": 532,
    "Times Seen": 1,
    "Last Seen": "Nov 30, 2018"
   },
@@ -357,8 +363,14 @@
    "Last Seen": "Oct 29, 2025"
   },
   {
+   "Artist": "Jamie xx",
+   "Shows Tracked": 462,
+   "Times Seen": 1,
+   "Last Seen": "Sep 16, 2026"
+  },
+  {
    "Artist": "Alabama Shakes",
-   "Shows Tracked": 460,
+   "Shows Tracked": 461,
    "Times Seen": 2,
    "Last Seen": "Sep 17, 2025"
   },
@@ -369,16 +381,16 @@
    "Last Seen": "Dec 17, 2025"
   },
   {
-   "Artist": "Jamie xx",
-   "Shows Tracked": 453,
-   "Times Seen": 1,
-   "Last Seen": "Sep 16, 2026"
-  },
-  {
    "Artist": "The Japanese House",
    "Shows Tracked": 425,
    "Times Seen": 1,
    "Last Seen": "Oct 01, 2025"
+  },
+  {
+   "Artist": "Jessie Ware",
+   "Shows Tracked": 405,
+   "Times Seen": 1,
+   "Last Seen": "Oct 08, 2026"
   },
   {
    "Artist": "Oh Wonder",
@@ -387,14 +399,8 @@
    "Last Seen": "Apr 13, 2026"
   },
   {
-   "Artist": "Jessie Ware",
-   "Shows Tracked": 390,
-   "Times Seen": 1,
-   "Last Seen": "Oct 08, 2026"
-  },
-  {
    "Artist": "Harry Styles",
-   "Shows Tracked": 377,
+   "Shows Tracked": 388,
    "Times Seen": 1,
    "Last Seen": "Sep 16, 2026"
   },
@@ -405,56 +411,62 @@
    "Last Seen": "Aug 17, 2017"
   },
   {
-   "Artist": "Masayoshi Takanaka",
-   "Shows Tracked": 363,
-   "Times Seen": 1,
-   "Last Seen": "Apr 04, 2026"
-  },
-  {
    "Artist": "Lawrence",
-   "Shows Tracked": 359,
+   "Shows Tracked": 368,
    "Times Seen": 2,
    "Last Seen": "Oct 30, 2025"
   },
   {
+   "Artist": "Masayoshi Takanaka",
+   "Shows Tracked": 368,
+   "Times Seen": 1,
+   "Last Seen": "Apr 04, 2026"
+  },
+  {
    "Artist": "Tommy James & the Shondells",
-   "Shows Tracked": 349,
+   "Shows Tracked": 357,
    "Times Seen": 1,
    "Last Seen": "Aug 14, 2025"
   },
   {
    "Artist": "Chappell Roan",
-   "Shows Tracked": 346,
+   "Shows Tracked": 348,
    "Times Seen": 1,
    "Last Seen": "Sep 24, 2025"
   },
   {
    "Artist": "The Teskey Brothers",
-   "Shows Tracked": 329,
+   "Shows Tracked": 332,
    "Times Seen": 1,
    "Last Seen": "Jun 18, 2024"
   },
   {
-   "Artist": "Gryffin",
-   "Shows Tracked": 305,
+   "Artist": "Michigander",
+   "Shows Tracked": 325,
    "Times Seen": 1,
-   "Last Seen": "Oct 17, 2026"
+   "Last Seen": "Nov 11, 2026"
   },
   {
    "Artist": "Gracie Abrams",
-   "Shows Tracked": 301,
+   "Shows Tracked": 313,
    "Times Seen": 1,
    "Last Seen": "May 27, 2023"
   },
   {
+   "Artist": "Gryffin",
+   "Shows Tracked": 309,
+   "Times Seen": 1,
+   "Last Seen": "Oct 17, 2026"
+  },
+  {
    "Artist": "HONNE",
-   "Shows Tracked": 301,
+   "Shows Tracked": 304,
    "Times Seen": 1,
    "Last Seen": "Jun 12, 2026"
   },
   {
    "Artist": "The Backseat Lovers",
-   "Shows Tracked": 290,
+   "Shows Tracked": 291,
    "Times Seen": 1,
    "Last Seen": "Jun 05, 2025"
   },
@@ -466,7 +478,7 @@
   },
   {
    "Artist": "Wilderado",
-   "Shows Tracked": 261,
+   "Shows Tracked": 262,
    "Times Seen": 1,
    "Last Seen": "Oct 27, 2018"
   },
@@ -477,34 +489,52 @@
    "Last Seen": "Jul 21, 2018"
   },
   {
+   "Artist": "Brooke Combe",
+   "Shows Tracked": 246,
+   "Times Seen": 1,
+   "Last Seen": "Dec 08, 2026"
+  },
+  {
    "Artist": "Del Water Gap",
-   "Shows Tracked": 241,
+   "Shows Tracked": 243,
    "Times Seen": 1,
    "Last Seen": "Jan 22, 2026"
   },
   {
    "Artist": "Olivia Dean",
-   "Shows Tracked": 234,
+   "Shows Tracked": 238,
    "Times Seen": 1,
    "Last Seen": "Oct 29, 2025"
   },
   {
    "Artist": "Jalen Ngonda",
-   "Shows Tracked": 208,
-   "Times Seen": 3,
-   "Last Seen": "Jun 08, 2026"
+   "Shows Tracked": 235,
+   "Times Seen": 4,
+   "Last Seen": "Dec 08, 2026"
   },
   {
    "Artist": "Medium Build",
-   "Shows Tracked": 205,
+   "Shows Tracked": 228,
    "Times Seen": 1,
    "Last Seen": "Aug 11, 2026"
   },
   {
    "Artist": "Fcukers",
-   "Shows Tracked": 194,
+   "Shows Tracked": 209,
    "Times Seen": 1,
    "Last Seen": "Oct 02, 2026"
+  },
+  {
+   "Artist": "Angine de Poitrine",
+   "Shows Tracked": 206,
+   "Times Seen": 1,
+   "Last Seen": "Nov 17, 2026"
+  },
+  {
+   "Artist": "Melt",
+   "Shows Tracked": 192,
+   "Times Seen": 2,
+   "Last Seen": "Jan 24, 2026"
   },
   {
    "Artist": "The Main Squeeze",
@@ -514,21 +544,15 @@
   },
   {
    "Artist": "Mikaela Davis",
-   "Shows Tracked": 182,
+   "Shows Tracked": 184,
    "Times Seen": 1,
    "Last Seen": "May 10, 2018"
   },
   {
    "Artist": "The Dip",
-   "Shows Tracked": 178,
+   "Shows Tracked": 179,
    "Times Seen": 3,
    "Last Seen": "Aug 01, 2026"
-  },
-  {
-   "Artist": "Melt",
-   "Shows Tracked": 174,
-   "Times Seen": 2,
-   "Last Seen": "Jan 24, 2026"
   },
   {
    "Artist": "Heaven & Hell",
@@ -538,7 +562,7 @@
   },
   {
    "Artist": "Mattiel",
-   "Shows Tracked": 151,
+   "Shows Tracked": 152,
    "Times Seen": 1,
    "Last Seen": "Oct 04, 2018"
   },
@@ -555,20 +579,20 @@
    "Last Seen": "Jun 18, 2024"
   },
   {
-   "Artist": "Gigi Perez",
-   "Shows Tracked": 133,
-   "Times Seen": 1,
-   "Last Seen": "Jul 19, 2026"
-  },
-  {
    "Artist": "Quarters",
-   "Shows Tracked": 133,
+   "Shows Tracked": 138,
    "Times Seen": 1,
    "Last Seen": "Sep 14, 2025"
   },
   {
+   "Artist": "Gigi Perez",
+   "Shows Tracked": 135,
+   "Times Seen": 1,
+   "Last Seen": "Jul 19, 2026"
+  },
+  {
    "Artist": "GAYLE",
-   "Shows Tracked": 123,
+   "Shows Tracked": 124,
    "Times Seen": 1,
    "Last Seen": "May 26, 2023"
   },
@@ -597,34 +621,40 @@
    "Last Seen": "Nov 12, 2025"
   },
   {
+   "Artist": "Infinity Song",
+   "Shows Tracked": 108,
+   "Times Seen": 1,
+   "Last Seen": "Sep 14, 2024"
+  },
+  {
+   "Artist": "zouz",
+   "Shows Tracked": 107,
+   "Times Seen": 1,
+   "Last Seen": "Nov 17, 2026"
+  },
+  {
+   "Artist": "MARIS",
+   "Shows Tracked": 103,
+   "Times Seen": 1,
+   "Last Seen": "Nov 16, 2024"
+  },
+  {
+   "Artist": "Thee Sinseers",
+   "Shows Tracked": 102,
+   "Times Seen": 1,
+   "Last Seen": "Apr 25, 2026"
+  },
+  {
    "Artist": "Greyhounds",
    "Shows Tracked": 96,
    "Times Seen": 2,
    "Last Seen": "May 31, 2018"
   },
   {
-   "Artist": "Infinity Song",
-   "Shows Tracked": 96,
-   "Times Seen": 1,
-   "Last Seen": "Sep 14, 2024"
-  },
-  {
    "Artist": "Das Racist",
    "Shows Tracked": 95,
    "Times Seen": 1,
    "Last Seen": "Feb 10, 2012"
-  },
-  {
-   "Artist": "Thee Sinseers",
-   "Shows Tracked": 93,
-   "Times Seen": 1,
-   "Last Seen": "Apr 25, 2026"
-  },
-  {
-   "Artist": "MARIS",
-   "Shows Tracked": 92,
-   "Times Seen": 1,
-   "Last Seen": "Nov 16, 2024"
   },
   {
    "Artist": "Liz Cooper & the Stampede",
@@ -639,14 +669,20 @@
    "Last Seen": "Sep 14, 2025"
   },
   {
+   "Artist": "Wildermiss",
+   "Shows Tracked": 77,
+   "Times Seen": 1,
+   "Last Seen": "Nov 11, 2026"
+  },
+  {
    "Artist": "Wrabel",
-   "Shows Tracked": 75,
+   "Shows Tracked": 77,
    "Times Seen": 1,
    "Last Seen": "Apr 13, 2026"
   },
   {
    "Artist": "Robert Randolph",
-   "Shows Tracked": 72,
+   "Shows Tracked": 74,
    "Times Seen": 1,
    "Last Seen": "Mar 18, 2026"
   },
@@ -657,14 +693,20 @@
    "Last Seen": "Oct 27, 2018"
   },
   {
+   "Artist": "Hannah Jadagu",
+   "Shows Tracked": 71,
+   "Times Seen": 1,
+   "Last Seen": "Jan 22, 2026"
+  },
+  {
    "Artist": "Palmyra",
-   "Shows Tracked": 68,
+   "Shows Tracked": 71,
    "Times Seen": 1,
    "Last Seen": "Jun 05, 2025"
   },
   {
    "Artist": "Harts",
-   "Shows Tracked": 64,
+   "Shows Tracked": 65,
    "Times Seen": 1,
    "Last Seen": "Aug 05, 2017"
   },
@@ -673,12 +715,6 @@
    "Shows Tracked": 56,
    "Times Seen": 1,
    "Last Seen": "May 14, 2025"
-  },
-  {
-   "Artist": "Hannah Jadagu",
-   "Shows Tracked": 54,
-   "Times Seen": 1,
-   "Last Seen": "Jan 22, 2026"
   },
   {
    "Artist": "Annabelle Dinda",
@@ -700,7 +736,7 @@
   },
   {
    "Artist": "Nat Myers",
-   "Shows Tracked": 48,
+   "Shows Tracked": 49,
    "Times Seen": 1,
    "Last Seen": "Jun 03, 2026"
   },
@@ -711,14 +747,26 @@
    "Last Seen": "Sep 15, 2019"
   },
   {
+   "Artist": "Bella Kay",
+   "Shows Tracked": 46,
+   "Times Seen": 1,
+   "Last Seen": "Dec 07, 2026"
+  },
+  {
    "Artist": "Valley Queen",
    "Shows Tracked": 46,
    "Times Seen": 2,
    "Last Seen": "Oct 03, 2018"
   },
   {
+   "Artist": "Sir Woman",
+   "Shows Tracked": 45,
+   "Times Seen": 1,
+   "Last Seen": "Nov 16, 2026"
+  },
+  {
    "Artist": "dhruv",
-   "Shows Tracked": 41,
+   "Shows Tracked": 43,
    "Times Seen": 1,
    "Last Seen": "Oct 08, 2026"
   },
@@ -730,13 +778,13 @@
   },
   {
    "Artist": "Brother Wallace",
-   "Shows Tracked": 33,
+   "Shows Tracked": 34,
    "Times Seen": 1,
    "Last Seen": "Apr 25, 2026"
   },
   {
    "Artist": "Olivia Barton",
-   "Shows Tracked": 30,
+   "Shows Tracked": 31,
    "Times Seen": 1,
    "Last Seen": "Jan 24, 2026"
   },
@@ -759,16 +807,16 @@
    "Last Seen": "Apr 09, 2026"
   },
   {
+   "Artist": "Jacob Jeffries",
+   "Shows Tracked": 15,
+   "Times Seen": 1,
+   "Last Seen": "Oct 30, 2025"
+  },
+  {
    "Artist": "Keenan O'Meara",
    "Shows Tracked": 15,
    "Times Seen": 1,
    "Last Seen": "Sep 11, 2025"
-  },
-  {
-   "Artist": "Jacob Jeffries",
-   "Shows Tracked": 14,
-   "Times Seen": 1,
-   "Last Seen": "Oct 30, 2025"
   },
   {
    "Artist": "Atomic Habitz",
@@ -777,22 +825,28 @@
    "Last Seen": "Mar 13, 2026"
   },
   {
+   "Artist": "Matt Quinn",
+   "Shows Tracked": 13,
+   "Times Seen": 2,
+   "Last Seen": "Dec 07, 2026"
+  },
+  {
    "Artist": "Everybody Out!",
    "Shows Tracked": 12,
    "Times Seen": 1,
    "Last Seen": "Sep 15, 2007"
   },
   {
+   "Artist": "El Michels Affair",
+   "Shows Tracked": 11,
+   "Times Seen": 1,
+   "Last Seen": "Sep 17, 2025"
+  },
+  {
    "Artist": "Antwaun Stanley",
    "Shows Tracked": 10,
    "Times Seen": 1,
    "Last Seen": "Mar 14, 2025"
-  },
-  {
-   "Artist": "El Michels Affair",
-   "Shows Tracked": 10,
-   "Times Seen": 1,
-   "Last Seen": "Sep 17, 2025"
   },
   {
    "Artist": "Private Island",
@@ -805,6 +859,18 @@
    "Shows Tracked": 4,
    "Times Seen": 2,
    "Last Seen": "Sep 16, 2025"
+  },
+  {
+   "Artist": "Taylor Meier",
+   "Shows Tracked": 3,
+   "Times Seen": 1,
+   "Last Seen": "Dec 07, 2026"
+  },
+  {
+   "Artist": "Uncle Roy & Spice",
+   "Shows Tracked": 2,
+   "Times Seen": 1,
+   "Last Seen": "Nov 16, 2026"
   },
   {
    "Artist": "Sun Parade",
