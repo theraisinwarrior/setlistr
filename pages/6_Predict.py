@@ -129,7 +129,11 @@ if bt["shows"]:
 
 st.divider()
 st.subheader("🎧 Make a playlist")
-top_n = st.number_input("Top songs", 1, max(1, len(rows)), min(expected or 20, len(rows)), key="pred_top_n")
+# Keyed by the prediction, so the box resets to the new median when you switch artist or date
+# (with a fixed key Streamlit kept the first artist's number).
+top_n = st.number_input("Top songs", 1, max(1, len(rows)), min(expected or 20, len(rows)),
+                        key=f"pred_top_n_{artist}_{day}",
+                        help="Starts at the median song count of the last 12 shows.")
 if not is_spotify_connected():
     st.info("Connect Spotify in the sidebar to save these songs as a playlist.")
     st.link_button("🎵 Connect Spotify", get_authorize_url())
