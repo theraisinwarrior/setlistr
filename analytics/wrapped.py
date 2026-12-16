@@ -1,6 +1,7 @@
 """Concert Wrapped: a year-in-review summary. Pure pandas, no Streamlit."""
 import pandas as pd
 
+from analytics.early_fans import _roles
 from analytics.passport_stats import MINUTES_PER_SONG, haversine_miles
 from data.attendance import process_attendance
 
@@ -38,7 +39,67 @@ def _home(df_concerts: pd.DataFrame):
     return home["lat"].mean(), home["long"].mean(), (f"{city}, {state}" if pd.notna(state) and state else city)
 
 
-def wrapped_summary(df_att: pd.DataFrame, year=None, rare_table=None, pop_table=None) -> dict:
+def _span(start, end) -> str:
+    """'Jun 5–7' or 'Jun 30–Jul 2'."""
+    if start.month == end.month:
+        return f"{start:%b} {start.day}–{end.day}"
+    return f"{start:%b} {start.day}–{end:%b} {end.day}"
+
+
+def longest_streak(dates):
+    """(nights in a row, first night, last night) for the longest run of back-to-back concert nights."""
+    days = sorted(set(pd.to_datetime(pd.Series(dates)).dropna().dt.normalize()))
+    if not days:
+        return 0, None, None
+    best, start, run_start = (1, days[0], days[0]), days[0], days[0]
+    for prev, cur in zip(days, days[1:]):
+        if (cur - prev).days != 1:
+            run_start = cur
+        n = (cur - run_start).days + 1
+        if n > best[0]:
+            best = (n, run_start, cur)
+    return best
+
+
+def busiest_week(dates):
+    """(concerts, first, last) for the 7-day window with the most concert nights."""
+    days = sorted(set(pd.to_datetime(pd.Series(dates)).dropna().dt.normalize()))
+    best = (0, None, None)
+    for i, start in enumerate(days):
+        inside = [d for d in days[i:] if (d - start).days < 7]
+        if len(inside) > best[0]:
+            best = (len(inside), start, inside[-1])
+    return best
+
+
+def concert_personality(w: dict):
+    """(title, reason) picked from whichever trait stands out most. Each score is trait / threshold."""
+    traits = []
+    if w.get("sets") and w.get("openers"):
+        share = w["openers"] / w["sets"]
+        traits.append((share / 0.4, "The Opener Hunter", f"{w['openers']} opening sets caught"))
+    if w.get("top_venue_count", 0) >= 3:
+        share = w["top_venue_count"] / w["concerts"]
+        traits.append((share / 0.3, "The Venue Loyalist", f"{w['top_venue']} {w['top_venue_count']}×"))
+    if w.get("top_artist_count", 0) >= 3:
+        traits.append((w["top_artist_count"] / 3, "The Superfan", f"{w['top_artist']} {w['top_artist_count']}×"))
+    if w.get("farthest_miles", 0) >= 100:
+        traits.append((w["farthest_miles"] / 150, "The Road Tripper",
+                       f"went all the way to {w['farthest_city']}"))
+    if w.get("year") is not None and w.get("artists"):
+        share = w.get("new_artists", 0) / w["artists"]
+        traits.append((share / 0.75, "The Explorer", f"{w['new_artists']} of {w['artists']} artists were new to you"))
+        traits.append((w["concerts"] / 24, "The Regular", f"a show every {max(1, round(365 / w['concerts']))} days"))
+    if w.get("marathon_songs", 0) >= 30:
+        traits.append((w["marathon_songs"] / 35, "The Marathoner", f"stayed for a {w['marathon_songs']}-song set"))
+    traits = [t for t in traits if t[0] >= 1]
+    if not traits:
+        return "The Music Lover", f"{w['concerts']} night{'' if w['concerts'] == 1 else 's'} of live music"
+    _, title, reason = max(traits, key=lambda t: t[0])
+    return title, reason
+
+
+def wrapped_summary(df_att: pd.DataFrame, year=None, rare_table=None, pop_table=None, early_table=None) -> dict:
     """Headline facts for one year (or all time when year is None). Empty dict if no shows."""
     d_all = df_att.dropna(subset=["eventDate_dt"])
     d_all = d_all[~d_all["artist"].str.lower().str.strip().isin(SKIP_ARTISTS)]
@@ -93,6 +154,23 @@ def wrapped_summary(df_att: pd.DataFrame, year=None, rare_table=None, pop_table=
     w["first_show"] = f"{headliner(first)} at {first['venue']} ({first['eventDate_dt'].strftime(fmt)})"
     w["last_show"] = f"{headliner(last)} at {last['venue']} ({last['eventDate_dt'].strftime(fmt)})"
 
+    a_n = a.assign(n=pd.to_numeric(a["song_count"], errors="coerce").fillna(0))
+    if not a_n.empty and a_n["n"].max() > 0:
+        m = a_n.sort_values(["n", "eventDate_dt"], ascending=[False, True]).iloc[0]
+        w["marathon_songs"] = int(m["n"])
+        w["marathon"] = f"{m['artist']} · {int(m['n'])} songs ({m['venue']}, {m['eventDate_dt'].strftime(fmt)})"
+
+    streak, s0, s1 = longest_streak(c["eventDate_dt"])
+    week, w0, w1 = busiest_week(c["eventDate_dt"])
+    if streak >= 2:
+        w["streak"] = f"{streak} nights in a row ({_span(s0, s1)}{'' if year else f', {s1.year}'})"
+    elif week >= 2:
+        w["streak"] = f"{week} shows in one week ({_span(w0, w1)}{'' if year else f', {w1.year}'})"
+
+    roles = _roles(d)
+    if not roles.empty:
+        w["openers"] = int((roles["role"] == "support").sum())
+
     if not s.empty:
         top_song = s["track_artist"].value_counts()
         if top_song.iloc[0] >= 2:
@@ -105,6 +183,10 @@ def wrapped_summary(df_att: pd.DataFrame, year=None, rare_table=None, pop_table=
         far = geo.loc[miles.idxmax()]
         if miles.max() >= 25:
             w["farthest"] = f"{far['city']} ({round(miles.max()):,} miles from {home[2]})"
+            w["farthest_miles"], w["farthest_city"] = int(round(miles.max())), str(far["city"])
+        round_trip = int(round(2 * miles.sum()))
+        if round_trip >= 50:
+            w["miles"] = round_trip
 
     if rare_table is not None and not rare_table.empty:
         r = rare_table
@@ -123,18 +205,36 @@ def wrapped_summary(df_att: pd.DataFrame, year=None, rare_table=None, pop_table=
                 n = int(row["Shows Tracked"])
                 return f"{row['Artist']} ({n:,} show{'' if n == 1 else 's'} logged)"
             w["biggest_act"], w["smallest_act"] = logged(p.iloc[0]), logged(p.iloc[-1])
+
+    if early_table is not None and not early_table.empty:
+        e = early_table.copy()  # already ranked by rank_early_table, biggest glow-up first
+        before = pd.to_numeric(e["Shows Before"], errors="coerce")
+        since = pd.to_numeric(e["Shows Since"], errors="coerce")
+        e = e[(before > 0) & (since >= 2 * before) & e["Glow-up"].astype(str).str.startswith("×")]
+        if year is not None:
+            e = e[e["Date"].astype(str).str[-4:] == str(year)]
+        if not e.empty:
+            top = e.iloc[0]
+            w["glow_up"] = (f"{top['Artist']}, opening for {top['Opened For']} ({int(top['Shows Before']):,} "
+                            f"shows before you saw them, {int(top['Shows Since']):,} since)")
+
+    w["personality"], w["personality_reason"] = concert_personality(w)
     return w
 
 
 def highlight_lines(w: dict) -> list:
     """[(label, value)] shown on the card and in the downloadable image, in order."""
-    out = [("Top artist", w["top_artist_label"]), ("Home venue", w["top_venue_label"])]
+    out = [("Top artist", w["top_artist_label"]), ("Top venue", w["top_venue_label"])]
+    if "biggest_act" in w:
+        out.append(("Biggest act", w["biggest_act"]))
+    if "smallest_act" in w:
+        out.append(("Smallest act you caught", w["smallest_act"]))
     if "rarest_song" in w:
         out.append(("Rarest song you heard", f"{w['rarest_song']} ({w['rarest_detail']})"))
     if "top_song" in w:
         out.append(("Most heard song", f"{w['top_song']} · {w['top_song_count']}×"))
-    if "biggest_act" in w:
-        out.append(("Biggest act", w["biggest_act"]))
-    if "farthest" in w:
-        out.append(("Farthest trip", w["farthest"]))
-    return out
+    if "marathon" in w:
+        out.append(("Marathon set", w["marathon"]))
+    if "glow_up" in w:
+        out.append(("Saw them before they blew up", w["glow_up"]))
+    return out  # farthest trip is shown below the card, to keep the image phone-sized

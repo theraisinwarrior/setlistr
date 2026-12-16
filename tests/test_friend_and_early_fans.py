@@ -372,3 +372,38 @@ def test_upcoming_csv_rows_merge_and_expire(tmp_path, monkeypatch):
     assert len(t) == 1  # past show dropped, duplicate act counted once
     assert t.iloc[0]["Lineup"] == "Jalen Ngonda, Brooke Combe"
     assert t.iloc[0]["When"] == "In 4 weeks"
+
+
+def test_wrapped_fun_stats():
+    from analytics.wrapped import busiest_week, concert_personality, highlight_lines, longest_streak, wrapped_summary
+    days = pd.to_datetime(["2025-06-02", "2025-06-03", "2025-06-04", "2025-06-10", "2025-06-30", "2025-07-01"])
+    n, start, end = longest_streak(days)
+    assert n == 3 and start == pd.Timestamp("2025-06-02") and end == pd.Timestamp("2025-06-04")
+    assert busiest_week(days)[0] == 3
+    assert longest_streak([])[0] == 0
+
+    df = _rows([
+        ("2025-06-02", "MSG", [("Band A", "a", 30), ("Opener", "o", 4)]),
+        ("2025-06-03", "MSG", [("Band A", "a", 12)]),
+        ("2025-06-04", "MSG", [("Band A", "a", 12)]),
+    ])
+    early = pd.DataFrame([
+        {"Artist": "Opener", "Opened For": "Band A", "Date": "Jun 02, 2025", "Venue": "MSG",
+         "Later Headlined": "", "Shows Before": 10, "Shows Since": 40, "Glow-up": "×4.0"},
+        {"Artist": "Flat", "Opened For": "X", "Date": "Jan 01, 2025", "Venue": "V",
+         "Later Headlined": "", "Shows Before": 10, "Shows Since": 11, "Glow-up": "×1.1"},
+    ])
+    w = wrapped_summary(df, 2025, None, None, early)
+    assert w["marathon"].startswith("Band A · 30 songs (MSG")
+    assert w["streak"] == "3 nights in a row (Jun 2–4)"
+    assert w["openers"] == 1
+    assert w["glow_up"] == "Opener, opening for Band A (10 shows before you saw them, 40 since)"
+    assert w["personality"] == "The Venue Loyalist" and w["personality_reason"] == "MSG 3×"
+    labels = [lbl for lbl, _ in highlight_lines(w)]
+    assert labels[:2] == ["Top artist", "Top venue"] and "Marathon set" in labels
+    assert "Saw them before they blew up" in labels
+
+    # A flat glow-up (under 2x) isn't worth a line
+    w2 = wrapped_summary(df, 2025, None, None, early[early["Artist"] == "Flat"])
+    assert "glow_up" not in w2
+    assert concert_personality({"concerts": 1}) == ("The Music Lover", "1 night of live music")
