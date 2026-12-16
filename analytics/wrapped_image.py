@@ -55,6 +55,16 @@ def render_wrapped_png(w: dict, username: str, highlights: list) -> bytes:
     for line in _wrap(d, f"{w['label']} Concert Wrapped", _font("ExtraBold", 78), inner):
         d.text((PAD, y), line, font=_font("ExtraBold", 78), fill=white)
         y += 92
+    if w.get("personality"):
+        pill_font, reason_font = _font("ExtraBold", 38), _font("Medium", 30)
+        title = w["personality"]
+        tw = d.textlength(title, font=pill_font)
+        d.rounded_rectangle([(PAD, y + 8), (PAD + tw + 56, y + 76)], radius=34, fill=(255, 255, 255, 50))
+        d.text((PAD + 28, y + 19), title, font=pill_font, fill=white)
+        y += 92
+        for line in _wrap(d, w.get("personality_reason", ""), reason_font, inner):
+            d.text((PAD, y), line, font=reason_font, fill=soft)
+            y += 42
     y += 34
 
     stats = [(f"{w['concerts']:,}", "CONCERTS"), (f"{w['artists']:,}", "ARTISTS"),
