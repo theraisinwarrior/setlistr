@@ -131,3 +131,26 @@ def test_seeded_artist_list_has_28_artists():
     df = parse_artists(text)
     assert len(df) == 28
     assert {"U2", "Queens of the Stone Age", "Foo Fighters", "Harry Styles"} <= set(df["artist"])
+
+
+def test_real_headlines_from_first_live_run():
+    """Headlines from the first GitHub run (2026-12-17) that should and shouldn't count."""
+    from analytics.alerts import exclusions
+    keep = [("Lake Street Dive", "Lake Street Dive Philadelphia tickets on sale with Snacktime"),
+            ("Noah Kahan", "Noah Kahan East Rutherford tickets on sale at MetLife Stadium"),
+            ("U2", "U2 Reveal North American Dates For 2027 Greatest Show on Earth World Tour"),
+            ("LCD Soundsystem", "LCD Soundsystem Announces 12-Show NYC Residency for 2026")]
+    drop = [("Mt. Joy", "Noah Kahan's Out of the Blue Festival Returns to Cancún With Hayley Williams, Mt. Joy"),
+            ("Foo Fighters", "Garbage announce 2027 UK headline tour around Foo Fighters support dates"),
+            ("The Strokes", "The Strokes Set Four Australia Shows for February 2027"),
+            ("Noah Kahan", "Noah Kahan Charlotte tickets on sale at Bank of America Stadium"),
+            ("Noah Kahan", "L.L. Bean warns of fake Noah Kahan concert scam"),
+            ("Queens of the Stone Age", "Photo Gallery: Queens Of The Stone Age (QOTSA) – Afterpay Arena"),
+            ("Bruce Springsteen", "True Tickets Partners With Bruce Springsteen Center for American Music")]
+    for artist, title in keep:
+        assert headline_kind(artist, title) == TOUR, title
+    for artist, title in drop:
+        assert headline_kind(artist, title) is None, title
+    silly = exclusions('"Goose" band -"Silly Goose"')
+    assert headline_kind("Goose", "Silly Goose announce US tour", exclude=silly) is None
+    assert headline_kind("Goose", "Goose Announces Seven-Date Spring 2027 Tour", exclude=silly) == TOUR

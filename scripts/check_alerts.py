@@ -68,7 +68,7 @@ def main() -> int:
         ok = True
         try:
             items = parse_news_feed(fetch_news_feed(news_query(artist, row.news_query, presale_only)))
-            hits = news_finds(artist, items, now, presale_only)
+            hits = news_finds(artist, items, now, presale_only, row.news_query)
             candidates += hits
             print(f"{artist}: {len(items)} headlines, {len(hits)} count")
             for h in hits:

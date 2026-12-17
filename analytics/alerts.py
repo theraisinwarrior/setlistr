@@ -38,10 +38,20 @@ PRESALE_RE = re.compile(r"\b(pre-?sales?|verified fan|sign[- ]?ups?|register|reg
                         r"presale code|fan club|ticket lottery)\b", re.I)
 TOUR_RE = re.compile(r"\b(tour|tours|touring|tickets?|on sale|dates|concerts?|shows?|residency|"
                      r"headlin\w*|stadiums?|arenas?|festival|live in)\b", re.I)
-# "Tickets" headlines that are about resale or prices, not new shows
-NOISE_RE = re.compile(r"\b(resale|resell\w*|cheapest|cheap|prices?|priced|how much|stubhub|"
-                      r"vivid seats|seatgeek|discount|deals?|last[- ]minute|scalp\w*|lawsuit|"
-                      r"sued|review|setlist|recap|photos)\b", re.I)
+# "Tickets" headlines that are about resale, prices, scams or past shows, not new shows
+NOISE_RE = re.compile(r"\b(resales?|resell\w*|cheapest|cheap|prices?|priced|how much|under \$|stubhub|"
+                      r"vivid seats|seatgeek|discount|deals?|last[- ]minute|scalp\w*|lawsuit|sued|"
+                      r"scams?|fake|review|setlist|recap|photos?|gallery|playing|give away|giveaway|"
+                      r"partners?|revive\w*|still get)\b", re.I)
+# Tour news only about far-away places (kept when it also mentions North America or nearby)
+FAR_RE = re.compile(r"\b(australia\w*|new zealand|uk|u\.k\.|britain|british|europe\w*|ireland|dublin|"
+                    r"london|japan\w*|tokyo|asia\w*|latin america\w*|mexico|canc[uú]n|brazil|"
+                    r"sydney|melbourne|athens|paris|berlin|amsterdam|international)\b", re.I)
+NEAR_RE = re.compile(r"\b(north america\w*|u\.?s\.?|united states|american|new york|nyc|brooklyn|"
+                     r"queens|manhattan|new jersey|nj|east rutherford|newark|philadelphia|philly|"
+                     r"atlantic city|long island|madison square garden|msg|metlife|forest hills)\b", re.I)
+# TicketNews-style "Artist <City> tickets on sale at <Venue>": keep only cities near NYC
+CITY_RE = re.compile(r"^(?P<lead>.*?)\s+tickets on sale\b", re.I)
 
 
 def _norm(text) -> str:
@@ -140,26 +150,46 @@ def _names(artist: str) -> list:
     return names
 
 
-def headline_kind(artist: str, title: str, presale_only: bool = False):
-    """PRESALE, TOUR, or None (headline doesn't name the artist, isn't about tickets, or is noise)."""
+def exclusions(override: str) -> list:
+    """Phrases a news_query rules out with -"...", e.g. '"Goose" band -"Silly Goose"'."""
+    return [_norm(x) for x in re.findall(r'-"([^"]+)"', override or "")]
+
+
+def headline_kind(artist: str, title: str, presale_only: bool = False, exclude: list = ()):
+    """PRESALE, TOUR, or None.
+
+    The headline must name the artist. Presale/signup words win. Otherwise it must be tour or
+    ticket news where the artist comes before the first tour word (so "X announce tour with
+    Artist" doesn't count), not resale/price/review noise, and not only about far-away places."""
     t = f" {_norm(title)} "
-    if not any(f" {n} " in t for n in _names(artist)):
+    names = _names(artist)
+    if not any(f" {n} " in t for n in names) or any(f" {x} " in t for x in exclude):
         return None
     if PRESALE_RE.search(title):
         return PRESALE
-    if presale_only or NOISE_RE.search(title) or not TOUR_RE.search(title):
+    tour = TOUR_RE.search(title)
+    if presale_only or not tour or NOISE_RE.search(title):
+        return None
+    before = f" {_norm(title[:tour.start()])} "
+    if not any(f" {n} " in before for n in names):
+        return None
+    if FAR_RE.search(title) and not NEAR_RE.search(title):
+        return None
+    city = CITY_RE.match(title)
+    if city and not NEAR_RE.search(title):
         return None
     return TOUR
 
 
-def news_finds(artist: str, items: list, now: datetime, presale_only: bool = False) -> list:
+def news_finds(artist: str, items: list, now: datetime, presale_only: bool = False,
+               override: str = "") -> list:
     """Found rows for the headlines that count, newest first, one per headline."""
     cutoff = now - timedelta(days=NEWS_DAYS + 1)
     rows, seen = [], set()
     for it in sorted(items, key=lambda i: i["published"] or now, reverse=True):
         if it["published"] and it["published"] < cutoff:
             continue
-        kind = headline_kind(artist, it["title"], presale_only)
+        kind = headline_kind(artist, it["title"], presale_only, exclusions(override))
         k = f"news:{_key(artist)}:{_key(it['title'])[:80]}"
         if not kind or k in seen:
             continue
