@@ -1,0 +1,338 @@
+"""Concert alerts: which news headlines and ticket listings count, and what's new. Pure, no Streamlit.
+
+Used by pages/7_Alerts.py (the tab) and scripts/check_alerts.py (the GitHub Action that emails).
+
+Files in the repo:
+- alerts_artists.csv: artist, news_query, presale_only. news_query replaces the quoted artist
+  name in the Google News search (for names that are also everyday words, e.g. "Goose" band).
+  presale_only = "yes" keeps only presale/signup headlines (for huge acts whose "tickets"
+  headlines are mostly resale and price stories).
+- alerts_found.csv: everything the Action has found, so it never emails the same thing twice.
+  kind "checked" rows mark that an artist's first check is done (its first finds aren't emailed).
+"""
+import io
+import re
+import xml.etree.ElementTree as ET
+from datetime import datetime, timedelta, timezone
+from email.utils import parsedate_to_datetime
+from urllib.parse import quote_plus
+
+import pandas as pd
+
+ARTIST_FIELDS = ["artist", "news_query", "presale_only"]
+FOUND_FIELDS = ["found_at", "artist", "kind", "title", "link", "source", "event_date", "venue", "key"]
+
+PRESALE, TOUR, SHOW, CHECKED = "presale", "tour", "show", "checked"
+KIND_LABELS = {PRESALE: "Presale / signup", TOUR: "Tour announcement", SHOW: "Show listed near NYC"}
+
+NEWS_DAYS = 2          # Google News lookback; covers runs GitHub skips
+KEEP_DAYS = 90         # finds older than this are dropped from alerts_found.csv
+PER_ARTIST_EMAIL = 3   # news headlines per artist per email (a big tour makes dozens)
+
+# Midtown Manhattan, and a radius that reaches Philadelphia and Atlantic City (~100 mi)
+NYC_LAT, NYC_LON, RANGE_MILES = 40.7549, -73.9840, 110
+
+TICKET_TERMS = ('tour OR presale OR "pre-sale" OR "on sale" OR tickets OR "verified fan" '
+                'OR "sign up" OR registration OR concert')
+PRESALE_RE = re.compile(r"\b(pre-?sales?|verified fan|sign[- ]?ups?|register|registration|"
+                        r"presale code|fan club|ticket lottery)\b", re.I)
+TOUR_RE = re.compile(r"\b(tour|tours|touring|tickets?|on sale|dates|concerts?|shows?|residency|"
+                     r"headlin\w*|stadiums?|arenas?|festival|live in)\b", re.I)
+# "Tickets" headlines that are about resale, prices, scams or past shows, not new shows
+NOISE_RE = re.compile(r"\b(resales?|resell\w*|cheapest|cheap|prices?|priced|how much|under \$|stubhub|"
+                      r"vivid seats|seatgeek|discount|deals?|last[- ]minute|scalp\w*|lawsuit|sued|"
+                      r"scams?|fake|review|setlist|recap|photos?|gallery|playing|give away|giveaway|"
+                      r"partners?|revive\w*|still get)\b", re.I)
+# Tour news only about far-away places (kept when it also mentions North America or nearby)
+FAR_RE = re.compile(r"\b(australia\w*|new zealand|uk|u\.k\.|britain|british|europe\w*|ireland|dublin|"
+                    r"london|japan\w*|tokyo|asia\w*|latin america\w*|mexico|canc[uú]n|brazil|"
+                    r"sydney|melbourne|athens|paris|berlin|amsterdam|international)\b", re.I)
+NEAR_RE = re.compile(r"\b(north america\w*|u\.?s\.?|united states|american|new york|nyc|brooklyn|"
+                     r"queens|manhattan|new jersey|nj|east rutherford|newark|philadelphia|philly|"
+                     r"atlantic city|long island|madison square garden|msg|metlife|forest hills)\b", re.I)
+# TicketNews-style "Artist <City> tickets on sale at <Venue>": keep only cities near NYC
+CITY_RE = re.compile(r"^(?P<lead>.*?)\s+tickets on sale\b", re.I)
+
+
+def _norm(text) -> str:
+    """Lowercase words separated by single spaces: 'Mt. Joy' -> 'mt joy'."""
+    return " ".join(re.sub(r"[^0-9a-z]+", " ", str(text).lower()).split())
+
+
+def _key(text) -> str:
+    return "".join(ch for ch in str(text).lower() if ch.isalnum())
+
+
+def yes(value) -> bool:
+    return str(value).strip().lower() in ("yes", "y", "true", "1", "x")
+
+
+# ---------- the two CSV files ----------
+
+def _parse(text: str, fields: list) -> pd.DataFrame:
+    try:
+        df = pd.read_csv(io.StringIO(text or ""), dtype=str, keep_default_na=False)
+    except (pd.errors.EmptyDataError, pd.errors.ParserError):
+        return pd.DataFrame(columns=fields)
+    df.columns = [c.strip().lower() for c in df.columns]
+    for c in fields:
+        if c not in df.columns:
+            df[c] = ""
+    df = df[fields].apply(lambda col: col.astype(str).str.strip())
+    return df[df[fields[0]] != ""].reset_index(drop=True)
+
+
+def parse_artists(text: str) -> pd.DataFrame:
+    """alerts_artists.csv text -> table, one row per artist (first spelling wins)."""
+    df = _parse(text, ARTIST_FIELDS)
+    return df[~df["artist"].map(_key).duplicated()].reset_index(drop=True)
+
+
+def artists_to_csv(df: pd.DataFrame) -> str:
+    out = df.reindex(columns=ARTIST_FIELDS).fillna("").astype(str)
+    out = out.apply(lambda col: col.str.strip())
+    out = out[out["artist"] != ""]
+    out = out[~out["artist"].map(_key).duplicated()]
+    return out.to_csv(index=False, lineterminator="\n")
+
+
+def parse_found(text: str) -> pd.DataFrame:
+    return _parse(text, FOUND_FIELDS)
+
+
+def found_to_csv(df: pd.DataFrame) -> str:
+    return df.reindex(columns=FOUND_FIELDS).fillna("").to_csv(index=False, lineterminator="\n")
+
+
+# ---------- Google News ----------
+
+def news_query(artist: str, override: str = "", presale_only: bool = False) -> str:
+    name = override.strip() or f'"{artist.strip()}"'
+    terms = ('presale OR "pre-sale" OR "verified fan" OR "sign up" OR registration'
+             if presale_only else TICKET_TERMS)
+    return f"{name} ({terms}) when:{NEWS_DAYS}d"
+
+
+def news_url(query: str) -> str:
+    return f"https://news.google.com/rss/search?q={quote_plus(query)}&hl=en-US&gl=US&ceid=US:en"
+
+
+def parse_news_feed(xml_text: str) -> list:
+    """Google News RSS -> [{title, link, source, published (aware datetime or None)}].
+
+    Google appends ' - Outlet' to each title; that part is moved to source."""
+    try:
+        root = ET.fromstring(xml_text)
+    except ET.ParseError:
+        return []
+    items = []
+    for it in root.iter("item"):
+        title = (it.findtext("title") or "").strip()
+        source = (it.findtext("source") or "").strip()
+        if source and title.endswith(f" - {source}"):
+            title = title[: -len(source) - 3].strip()
+        try:
+            published = parsedate_to_datetime(it.findtext("pubDate") or "")
+        except (TypeError, ValueError):
+            published = None
+        if title:
+            items.append({"title": title, "link": (it.findtext("link") or "").strip(),
+                          "source": source, "published": published})
+    return items
+
+
+def _names(artist: str) -> list:
+    """Spellings that count as the artist in a headline: 'The Strokes' also matches 'Strokes'."""
+    full = _norm(artist)
+    names = [full]
+    if full.startswith("the ") and len(full) > 8:  # keep 'the dip' whole: 'dip' alone is too common
+        names.append(full[4:])
+    return names
+
+
+def exclusions(override: str) -> list:
+    """Phrases a news_query rules out with -"...", e.g. '"Goose" band -"Silly Goose"'."""
+    return [_norm(x) for x in re.findall(r'-"([^"]+)"', override or "")]
+
+
+def headline_kind(artist: str, title: str, presale_only: bool = False, exclude: list = ()):
+    """PRESALE, TOUR, or None.
+
+    The headline must name the artist. Presale/signup words win. Otherwise it must be tour or
+    ticket news where the artist comes before the first tour word (so "X announce tour with
+    Artist" doesn't count), not resale/price/review noise, and not only about far-away places."""
+    t = f" {_norm(title)} "
+    names = _names(artist)
+    if not any(f" {n} " in t for n in names) or any(f" {x} " in t for x in exclude):
+        return None
+    if PRESALE_RE.search(title):
+        return PRESALE
+    tour = TOUR_RE.search(title)
+    if presale_only or not tour or NOISE_RE.search(title):
+        return None
+    before = f" {_norm(title[:tour.start()])} "
+    if not any(f" {n} " in before for n in names):
+        return None
+    if FAR_RE.search(title) and not NEAR_RE.search(title):
+        return None
+    city = CITY_RE.match(title)
+    if city and not NEAR_RE.search(title):
+        return None
+    return TOUR
+
+
+def news_finds(artist: str, items: list, now: datetime, presale_only: bool = False,
+               override: str = "") -> list:
+    """Found rows for the headlines that count, newest first, one per headline."""
+    cutoff = now - timedelta(days=NEWS_DAYS + 1)
+    rows, seen = [], set()
+    for it in sorted(items, key=lambda i: i["published"] or now, reverse=True):
+        if it["published"] and it["published"] < cutoff:
+            continue
+        kind = headline_kind(artist, it["title"], presale_only, exclusions(override))
+        k = f"news:{_key(artist)}:{_key(it['title'])[:80]}"
+        if not kind or k in seen:
+            continue
+        seen.add(k)
+        rows.append({"artist": artist, "kind": kind, "title": it["title"], "link": it["link"],
+                     "source": it["source"], "event_date": "", "venue": "", "key": k})
+    return rows
+
+
+# ---------- SeatGeek ----------
+
+def show_finds(artist: str, events: list) -> list:
+    """Found rows for SeatGeek events where this exact act performs (not cancelled)."""
+    want, rows = _key(artist), []
+    for ev in events or []:
+        if not any(_key(p.get("name", "")) == want for p in ev.get("performers") or []):
+            continue
+        if any(w in str(ev.get("status") or "").lower() for w in ("cancel", "postpone")):
+            continue
+        venue = ev.get("venue") or {}
+        place = ", ".join(x for x in (venue.get("city"), venue.get("state")) if x)
+        day = "" if ev.get("date_tbd") else str(ev.get("datetime_local") or "")[:10]
+        rows.append({"artist": artist, "kind": SHOW,
+                     "title": ev.get("title") or ev.get("short_title") or artist,
+                     "link": ev.get("url", ""), "source": "SeatGeek", "event_date": day,
+                     "venue": f"{venue.get('name', '')}" + (f" ({place})" if place else ""),
+                     "key": f"sg:{ev.get('id')}"})
+    return rows
+
+
+# ---------- what's new ----------
+
+def checked_artists(found: pd.DataFrame) -> set:
+    if found is None or found.empty:
+        return set()
+    return set(found.loc[found["kind"] == CHECKED, "artist"].map(_key))
+
+
+def new_finds(found: pd.DataFrame, candidates: list, now: datetime):
+    """(rows to add to alerts_found.csv, rows to email).
+
+    A key already in found is never repeated. An artist's very first check is recorded
+    quietly (shown on the tab, not emailed) so adding someone doesn't flood the inbox."""
+    known = set(found["key"]) if found is not None and not found.empty else set()
+    done = checked_artists(found)
+    stamp = now.astimezone(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
+    add, email = [], []
+    for row in candidates:
+        if row["key"] in known:
+            continue
+        known.add(row["key"])
+        row = {**row, "found_at": stamp}
+        add.append(row)
+        if _key(row["artist"]) in done:
+            email.append(row)
+    return add, email
+
+
+def mark_checked(artists: list, found: pd.DataFrame, now: datetime) -> list:
+    """'checked' rows for artists whose first check just finished."""
+    done = checked_artists(found)
+    stamp = now.astimezone(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
+    return [{"found_at": stamp, "artist": a, "kind": CHECKED, "title": "", "link": "", "source": "",
+             "event_date": "", "venue": "", "key": f"checked:{_key(a)}"}
+            for a in artists if _key(a) not in done]
+
+
+def prune(found: pd.DataFrame, now: datetime, artists: list = None) -> pd.DataFrame:
+    """Drop finds older than KEEP_DAYS, except shows that haven't happened yet. 'checked' rows stay while the artist is still tracked."""
+    if found is None or found.empty:
+        return pd.DataFrame(columns=FOUND_FIELDS)
+    when = pd.to_datetime(found["found_at"], errors="coerce", utc=True)
+    fresh = when >= pd.Timestamp(now - timedelta(days=KEEP_DAYS))
+    # a listed show stays until it has happened, so SeatGeek doesn't make it look new again
+    upcoming = (found["kind"] == SHOW) & ((found["event_date"] >= now.strftime("%Y-%m-%d")) | (found["event_date"] == ""))
+    keep = fresh | when.isna() | upcoming
+    is_checked = found["kind"] == CHECKED
+    if artists is not None:
+        tracked = {_key(a) for a in artists}
+        keep = (keep & ~is_checked) | (is_checked & found["artist"].map(_key).isin(tracked))
+    else:
+        keep = keep | is_checked
+    return found[keep].reset_index(drop=True)
+
+
+# ---------- the tab and the email ----------
+
+def recent_finds(found: pd.DataFrame, now: datetime, days: int = 30) -> pd.DataFrame:
+    """Finds from the last `days` days, newest first, without the bookkeeping rows."""
+    if found is None or found.empty:
+        return pd.DataFrame(columns=FOUND_FIELDS)
+    df = found[found["kind"] != CHECKED].copy()
+    when = pd.to_datetime(df["found_at"], errors="coerce", utc=True)
+    df = df[when >= pd.Timestamp(now - timedelta(days=days))]
+    return df.assign(_w=when).sort_values("_w", ascending=False).drop(columns="_w").reset_index(drop=True)
+
+
+def _line(r: dict) -> str:
+    if r["kind"] == SHOW:
+        return f"{r['event_date'] or 'Date TBA'} at {r['venue']}"
+    return f"{r['title']} ({r['source']})" if r["source"] else r["title"]
+
+
+def build_email(rows: list, app_url: str = "") -> tuple:
+    """(subject, plain text, html) for one digest. Subject always starts 'Setlistr alert:'
+    so a Gmail filter can keep these out of Promotions and Spam."""
+    by_artist = {}
+    for r in rows:
+        by_artist.setdefault(r["artist"], []).append(r)
+    order = {PRESALE: 0, TOUR: 1, SHOW: 2}
+    bits = []
+    for artist, rs in by_artist.items():
+        kinds = sorted({r["kind"] for r in rs}, key=order.get)
+        bits.append(f"{artist} {KIND_LABELS[kinds[0]].split(' /')[0].lower()}")
+    subject = "Setlistr alert: " + ", ".join(bits[:3]) + (f" +{len(bits) - 3} more" if len(bits) > 3 else "")
+
+    text, html = [], []
+    for artist, rs in by_artist.items():
+        text.append(artist.upper())
+        html.append(f"<h3 style='margin:16px 0 4px'>{_esc(artist)}</h3><ul style='margin:0'>")
+        rs = sorted(rs, key=lambda r: order[r["kind"]])
+        news = [r for r in rs if r["kind"] != SHOW]
+        shown = [r for r in rs if r["kind"] == SHOW] + news[:PER_ARTIST_EMAIL]
+        for r in sorted(shown, key=lambda r: order[r["kind"]]):
+            label = KIND_LABELS[r["kind"]]
+            text.append(f"- {label}: {_line(r)}\n  {r['link']}")
+            html.append(f"<li><b>{label}:</b> <a href='{_esc(r['link'])}'>{_esc(_line(r))}</a></li>")
+        extra = len(news) - PER_ARTIST_EMAIL
+        if extra > 0:
+            text.append(f"- and {extra} more headline{'s' if extra > 1 else ''} on the Alerts tab")
+            html.append(f"<li>and {extra} more headline{'s' if extra > 1 else ''} on the Alerts tab</li>")
+        text.append("")
+        html.append("</ul>")
+    if app_url:
+        text.append(f"All recent finds: {app_url}")
+        html.append(f"<p><a href='{_esc(app_url)}'>All recent finds on the Alerts tab</a></p>")
+    return subject, "\n".join(text), "<div style='font-family:sans-serif'>" + "".join(html) + "</div>"
+
+
+def _esc(s) -> str:
+    return (str(s).replace("&", "&amp;").replace("<", "&lt;").replace(">", "&gt;")
+            .replace("'", "&#39;").replace('"', "&quot;"))
+
+
+def now_utc() -> datetime:
+    return datetime.now(timezone.utc)

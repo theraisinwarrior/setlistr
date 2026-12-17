@@ -1,0 +1,156 @@
+"""analytics/alerts.py: headline filtering, SeatGeek matching, what's new, pruning, the email. No network."""
+from datetime import datetime, timezone
+from pathlib import Path
+
+import pandas as pd
+
+from analytics.alerts import (CHECKED, PRESALE, SHOW, TOUR, artists_to_csv, build_email, found_to_csv,
+                              headline_kind, mark_checked, new_finds, news_finds, news_query,
+                              parse_artists, parse_found, parse_news_feed, prune, recent_finds,
+                              show_finds)
+
+NOW = datetime(2026, 12, 16, 12, 0, tzinfo=timezone.utc)
+FEED = (Path(__file__).parent / "fixtures" / "google_news_u2.xml").read_text(encoding="utf-8")
+
+
+def test_feed_parsing_moves_outlet_out_of_title():
+    items = parse_news_feed(FEED)
+    assert items[0]["source"] == "Rolling Stone"
+    assert not items[0]["title"].endswith("Rolling Stone")
+    assert items[0]["published"].year == 2026
+    assert parse_news_feed("not xml") == []
+
+
+def test_news_finds_keep_tour_and_presale_drop_noise_old_and_duplicates():
+    rows = news_finds("U2", parse_news_feed(FEED), NOW)
+    titles = [r["title"] for r in rows]
+    assert len(titles) == 2  # duplicate headline, resale/price story, no-artist, old and non-ticket dropped
+    kinds = {r["kind"] for r in rows}
+    assert kinds == {PRESALE, TOUR}
+    assert all("StubHub" not in t and "Baltimore" not in t for t in titles)
+
+
+def test_presale_only_keeps_just_presale_headlines():
+    rows = news_finds("U2", parse_news_feed(FEED), NOW, presale_only=True)
+    assert [r["kind"] for r in rows] == [PRESALE]
+
+
+def test_headline_must_name_the_artist_as_whole_words():
+    assert headline_kind("Mt. Joy", "Mt Joy announce 2027 tour") == TOUR
+    assert headline_kind("The Strokes", "Strokes add Forest Hills date to tour") == TOUR
+    assert headline_kind("The Dip", "Spinach dip recipe for game day tickets") is None
+    assert headline_kind("U2", "U2s tour") is None
+    assert headline_kind("Taylor Swift", "Taylor Swift verified fan registration opens") == PRESALE
+    assert headline_kind("Taylor Swift", "Taylor Swift tickets: how much they cost") is None
+
+
+def test_news_query_uses_override_and_presale_terms():
+    assert news_query("Goose", '"Goose" band').startswith('"Goose" band (')
+    assert news_query("U2").startswith('"U2" (tour OR')
+    assert "tour OR" not in news_query("Taylor Swift", presale_only=True)
+    assert news_query("U2").endswith("when:2d")
+
+
+def _event(id_, name, day="2027-06-12T19:30:00", status="normal", city="East Rutherford", state="NJ"):
+    return {"id": id_, "title": f"{name} with Guests", "url": f"https://seatgeek.com/e/{id_}",
+            "datetime_local": day, "status": status, "date_tbd": False,
+            "performers": [{"name": name, "primary": True}],
+            "venue": {"name": "MetLife Stadium", "city": city, "state": state}}
+
+
+def test_show_finds_need_exact_act_and_skip_cancelled():
+    events = [_event(1, "U2"), _event(2, "U2 Tribute Band"), _event(3, "U2", status="cancelled")]
+    rows = show_finds("U2", events)
+    assert [r["key"] for r in rows] == ["sg:1"]
+    assert rows[0]["event_date"] == "2027-06-12"
+    assert rows[0]["venue"] == "MetLife Stadium (East Rutherford, NJ)"
+    assert rows[0]["kind"] == SHOW
+
+
+def test_first_check_is_quiet_then_only_new_items_email():
+    found = parse_found("")
+    first = [{"artist": "U2", "kind": SHOW, "title": "t", "link": "l", "source": "SeatGeek",
+              "event_date": "2027-06-12", "venue": "v", "key": "sg:1"}]
+    add, email = new_finds(found, first, NOW)
+    assert len(add) == 1 and email == []
+    found = pd.DataFrame(add + mark_checked(["U2"], found, NOW))
+    assert mark_checked(["U2"], found, NOW) == []
+
+    second = first + [{**first[0], "key": "sg:2"}]
+    add, email = new_finds(found, second, NOW)
+    assert [r["key"] for r in add] == ["sg:2"] and [r["key"] for r in email] == ["sg:2"]
+
+
+def test_prune_drops_old_news_keeps_upcoming_shows_and_tracked_markers():
+    old = "2026-08-01T00:00:00Z"
+    found = pd.DataFrame([
+        {"found_at": old, "artist": "U2", "kind": TOUR, "title": "x", "link": "", "source": "",
+         "event_date": "", "venue": "", "key": "news:1"},
+        {"found_at": old, "artist": "U2", "kind": SHOW, "title": "x", "link": "", "source": "",
+         "event_date": "2027-06-12", "venue": "", "key": "sg:1"},
+        {"found_at": old, "artist": "U2", "kind": SHOW, "title": "x", "link": "", "source": "",
+         "event_date": "2026-09-01", "venue": "", "key": "sg:0"},
+        {"found_at": old, "artist": "U2", "kind": CHECKED, "title": "", "link": "", "source": "",
+         "event_date": "", "venue": "", "key": "checked:u2"},
+        {"found_at": old, "artist": "Gone", "kind": CHECKED, "title": "", "link": "", "source": "",
+         "event_date": "", "venue": "", "key": "checked:gone"},
+    ])
+    out = prune(found, NOW, ["U2"])
+    assert list(out["key"]) == ["sg:1", "checked:u2"]
+
+
+def test_recent_finds_hide_markers_and_sort_newest_first():
+    found = pd.DataFrame([
+        {"found_at": "2026-12-10T00:00:00Z", "artist": "A", "kind": TOUR, "key": "a"},
+        {"found_at": "2026-12-15T00:00:00Z", "artist": "B", "kind": PRESALE, "key": "b"},
+        {"found_at": "2026-12-15T00:00:00Z", "artist": "B", "kind": CHECKED, "key": "c"},
+    ])
+    assert list(recent_finds(found, NOW)["key"]) == ["b", "a"]
+
+
+def test_email_subject_prefix_and_headline_cap():
+    rows = [{"artist": "U2", "kind": TOUR, "title": f"U2 tour story {i}", "link": f"https://x/{i}",
+             "source": "Outlet", "event_date": "", "venue": "", "key": str(i)} for i in range(5)]
+    rows.append({"artist": "U2", "kind": PRESALE, "title": "U2 presale signup open", "link": "https://p",
+                 "source": "U2.com", "event_date": "", "venue": "", "key": "p"})
+    subject, text, html = build_email(rows, "https://setlistr.streamlit.app/Alerts")
+    assert subject == "Setlistr alert: U2 presale"
+    assert "U2 presale signup open" in text and "and 3 more headlines" in text
+    assert "<a href='https://p'>" in html
+
+
+def test_csv_round_trips_and_dedupes_artists():
+    df = parse_artists("artist,news_query,presale_only\nU2,,\nu2,,\nGoose,\"\"\"Goose\"\" band\",\n")
+    assert list(df["artist"]) == ["U2", "Goose"]
+    assert parse_artists(artists_to_csv(df)).equals(df)
+    assert list(parse_found(found_to_csv(pd.DataFrame())).columns)[0] == "found_at"
+
+
+def test_seeded_artist_list_has_28_artists():
+    text = (Path(__file__).parent.parent / "alerts_artists.csv").read_text(encoding="utf-8")
+    df = parse_artists(text)
+    assert len(df) == 28
+    assert {"U2", "Queens of the Stone Age", "Foo Fighters", "Harry Styles"} <= set(df["artist"])
+
+
+def test_real_headlines_from_first_live_run():
+    """Headlines from the first GitHub run (2026-12-17) that should and shouldn't count."""
+    from analytics.alerts import exclusions
+    keep = [("Lake Street Dive", "Lake Street Dive Philadelphia tickets on sale with Snacktime"),
+            ("Noah Kahan", "Noah Kahan East Rutherford tickets on sale at MetLife Stadium"),
+            ("U2", "U2 Reveal North American Dates For 2027 Greatest Show on Earth World Tour"),
+            ("LCD Soundsystem", "LCD Soundsystem Announces 12-Show NYC Residency for 2026")]
+    drop = [("Mt. Joy", "Noah Kahan's Out of the Blue Festival Returns to Cancún With Hayley Williams, Mt. Joy"),
+            ("Foo Fighters", "Garbage announce 2027 UK headline tour around Foo Fighters support dates"),
+            ("The Strokes", "The Strokes Set Four Australia Shows for February 2027"),
+            ("Noah Kahan", "Noah Kahan Charlotte tickets on sale at Bank of America Stadium"),
+            ("Noah Kahan", "L.L. Bean warns of fake Noah Kahan concert scam"),
+            ("Queens of the Stone Age", "Photo Gallery: Queens Of The Stone Age (QOTSA) – Afterpay Arena"),
+            ("Bruce Springsteen", "True Tickets Partners With Bruce Springsteen Center for American Music")]
+    for artist, title in keep:
+        assert headline_kind(artist, title) == TOUR, title
+    for artist, title in drop:
+        assert headline_kind(artist, title) is None, title
+    silly = exclusions('"Goose" band -"Silly Goose"')
+    assert headline_kind("Goose", "Silly Goose announce US tour", exclude=silly) is None
+    assert headline_kind("Goose", "Goose Announces Seven-Date Spring 2027 Tour", exclude=silly) == TOUR
