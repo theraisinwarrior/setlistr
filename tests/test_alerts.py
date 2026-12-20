@@ -164,3 +164,22 @@ def test_real_headlines_from_first_live_run():
     silly = exclusions('"Goose" band -"Silly Goose"')
     assert headline_kind("Goose", "Silly Goose announce US tour", exclude=silly) is None
     assert headline_kind("Goose", "Goose Announces Seven-Date Spring 2027 Tour", exclude=silly) == TOUR
+
+
+def test_real_headlines_from_songkick_run():
+    """Second live run (2026-12-20, all 171 artists): history pieces, other people's stories, abroad."""
+    drop = [("Bob Dylan", "Bob Dylan Ended a Long Live Break at George Harrison's 1971 Benefit Show"),
+            ("Bruce Springsteen", "Bruce Springsteen's equestrian daughter shows off lavish holiday celebrations"),
+            ("The Cure", 'Olivia Rodrigo\'s disappearing dress from her performance of "The Cure" during The Unraveled Tour'),
+            ("Lorde", "Charli XCX, RÜFÜS DU SOL, Twenty One Pilots, Lorde Headline Austin City Limits Festival"),
+            ("Queens of the Stone Age", "Queens Of The Stone Age - Spark Arena: December 20, 2026"),
+            ("Queens of the Stone Age", "Queens of the Stone Age, Pixies Seattle tickets for May 7 show"),
+            ("U2", "U2 at San Siro, ticket rush: up to 1000 euros for VIP packages"),
+            ("The Beach Boys", "Al Jardine, Last Surviving Beach Boys Founder, Cancels Tour Dates")]
+    keep = [("Gary Clark Jr.", "Gary Clark Jr. Plots 2026 U.S. Headlining Tour"),
+            ("John Mayer", "John Mayer Expands 2027 Sphere Residency to 18 Shows"),
+            ("Death Cab for Cutie", "Death Cab for Cutie announce 2027 North American tour")]
+    for artist, title in drop:
+        assert headline_kind(artist, title) is None, title
+    for artist, title in keep:
+        assert headline_kind(artist, title) == TOUR, title

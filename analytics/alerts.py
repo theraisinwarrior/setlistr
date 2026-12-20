@@ -40,22 +40,29 @@ TICKET_TERMS = ('tour OR presale OR "pre-sale" OR "on sale" OR tickets OR "verif
                 'OR "sign up" OR registration OR concert')
 PRESALE_RE = re.compile(r"\b(pre-?sales?|verified fan|sign[- ]?ups?|register|registration|"
                         r"presale code|fan club|ticket lottery)\b", re.I)
-TOUR_RE = re.compile(r"\b(tour|tours|touring|tickets?|on sale|dates|concerts?|shows?|residency|"
-                     r"headlin\w*|stadiums?|arenas?|festival|live in)\b", re.I)
+# A strong word alone counts; a weak one needs an announcement word too, so "Dylan's Live Aid
+# show" or "shows off" don't count but "announce three shows" does.
+TOUR_RE = re.compile(r"\b(tours?|touring|tickets?|on sale|dates|residency|"
+                     r"shows?|concerts?|headlin\w*|festival|stadiums?|arenas?)\b", re.I)
+STRONG_RE = re.compile(r"\b(tours?|touring|tickets?|on sale|dates|residency)\b", re.I)
+ANNOUNCE_RE = re.compile(r"\b(announc\w*|adds?|added|sets|plots?|expands?|new|reveals?|returns?|"
+                         r"confirms?|books?|launch\w*|extends?)\b", re.I)
+FIRST_WORDS = 6  # the artist must be named this early: later it's usually someone else's story
 # "Tickets" headlines that are about resale, prices, scams or past shows, not new shows
 NOISE_RE = re.compile(r"\b(resales?|resell\w*|cheapest|cheap|prices?|priced|how much|under \$|stubhub|"
                       r"vivid seats|seatgeek|discount|deals?|last[- ]minute|scalp\w*|lawsuit|sued|"
                       r"scams?|fake|review|setlist|recap|photos?|gallery|playing|give away|giveaway|"
-                      r"partners?|revive\w*|still get|tribute)\b", re.I)
+                      r"partners?|revive\w*|still get|tribute|cancel\w*|watch|shows off|tiny desk)\b", re.I)
 # Tour news only about far-away places (kept when it also mentions North America or nearby)
 FAR_RE = re.compile(r"\b(australia\w*|new zealand|uk|u\.k\.|britain|british|europe\w*|ireland|dublin|"
                     r"london|japan\w*|tokyo|asia\w*|latin america\w*|mexico|canc[uú]n|brazil|"
-                    r"sydney|melbourne|athens|paris|berlin|amsterdam|international)\b", re.I)
+                    r"sydney|melbourne|athens|paris|berlin|amsterdam|international|scot\w*|glasgow|edinburgh|"
+                    r"hyde park|italy|milan|san siro|euros?|germany|spain|france|auckland)\b", re.I)
 NEAR_RE = re.compile(r"\b(north america\w*|u\.?s\.?|united states|american|new york|nyc|brooklyn|"
                      r"queens|manhattan|new jersey|nj|east rutherford|newark|philadelphia|philly|"
                      r"atlantic city|long island|madison square garden|msg|metlife|forest hills)\b", re.I)
 # TicketNews-style "Artist <City> tickets on sale at <Venue>": keep only cities near NYC
-CITY_RE = re.compile(r"^(?P<lead>.*?)\s+tickets on sale\b", re.I)
+CITY_RE = re.compile(r"\btickets (on sale|for)\b", re.I)
 
 
 def _norm(text) -> str:
@@ -184,13 +191,22 @@ def headline_kind(artist: str, title: str, presale_only: bool = False, exclude: 
     tour = TOUR_RE.search(title)
     if presale_only or not tour or NOISE_RE.search(title):
         return None
+    if not STRONG_RE.search(title) and not ANNOUNCE_RE.search(title):
+        return None
+    early = f" {' '.join(_norm(title).split()[:FIRST_WORDS + 3])} "
+    if not any(f" {n} " in early and early.index(f" {n} ") <= len(" ".join(_norm(title).split()[:FIRST_WORDS]))
+               for n in names):
+        return None
     before = f" {_norm(title[:tour.start()])} "
     if not any(f" {n} " in before for n in names):
         return None
-    if FAR_RE.search(title) and not NEAR_RE.search(title):
+    rest = t
+    for n in names:  # so "Queens of the Stone Age" doesn't count as Queens, NY
+        rest = rest.replace(f" {n} ", " ")
+    near = NEAR_RE.search(rest)
+    if FAR_RE.search(rest) and not near:
         return None
-    city = CITY_RE.match(title)
-    if city and not NEAR_RE.search(title):
+    if CITY_RE.search(title) and not near:
         return None
     return TOUR
 
