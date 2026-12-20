@@ -120,17 +120,27 @@ def test_email_subject_prefix_and_headline_cap():
 
 
 def test_csv_round_trips_and_dedupes_artists():
-    df = parse_artists("artist,news_query,presale_only\nU2,,\nu2,,\nGoose,\"\"\"Goose\"\" band\",\n")
+    df = parse_artists("artist,news_query,news,group\nU2,,,top\nu2,,,top\nGoose,\"\"\"Goose\"\" band\",,top\n")
     assert list(df["artist"]) == ["U2", "Goose"]
     assert parse_artists(artists_to_csv(df)).equals(df)
     assert list(parse_found(found_to_csv(pd.DataFrame())).columns)[0] == "found_at"
 
 
-def test_seeded_artist_list_has_28_artists():
+def test_seeded_artist_list_top_plus_songkick():
+    from analytics.alerts import TOP
     text = (Path(__file__).parent.parent / "alerts_artists.csv").read_text(encoding="utf-8")
     df = parse_artists(text)
-    assert len(df) == 28
-    assert {"U2", "Queens of the Stone Age", "Foo Fighters", "Harry Styles"} <= set(df["artist"])
+    assert (df["group"] == TOP).sum() == 28
+    assert {"U2", "Queens of the Stone Age", "Foo Fighters", "Harry Styles", "Boston"} <= set(df["artist"])
+    assert "Goose (USA)" not in set(df["artist"])
+    assert df.loc[df["artist"] == "Boston", "news"].item() == "off"
+
+
+def test_rotation_checks_top_every_hour_and_each_other_artist_once_per_cycle():
+    from analytics.alerts import ROTATE, due
+    assert all(due("U2", "top", h) for h in range(24))
+    for name in ("Boston", "Wilderado", "Raveena"):
+        assert sum(due(name, "songkick", h) for h in range(ROTATE)) == 1
 
 
 def test_real_headlines_from_first_live_run():

@@ -24,7 +24,7 @@ import pandas as pd  # noqa: E402
 
 from analytics.alerts import (build_email, found_to_csv, mark_checked, new_finds, news_finds,  # noqa: E402
                               news_query, now_utc, parse_artists, parse_found, parse_news_feed,
-                              prune, show_finds, yes)
+                              prune, show_finds, due, news_mode, NEWS_OFF, NEWS_PRESALE)
 from services.alert_sources import AlertSourceError, fetch_nearby_events, fetch_news_feed  # noqa: E402
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -53,6 +53,7 @@ def send_email(subject: str, text: str, html: str) -> None:
 def main() -> int:
     ap = argparse.ArgumentParser()
     ap.add_argument("--dry-run", action="store_true", help="print finds; send and save nothing")
+    ap.add_argument("--all", action="store_true", help="check every artist, not just this hour's turn")
     args = ap.parse_args()
 
     now = now_utc()
@@ -63,19 +64,25 @@ def main() -> int:
         print("SEATGEEK_CLIENT_ID not set: checking news only.")
 
     candidates, problems, checked = [], [], []
-    for row in artists.itertuples():
-        artist, presale_only = row.artist, yes(row.presale_only)
+    rows = [r for r in artists.itertuples() if args.all or due(r.artist, r.group, now.hour)]
+    print(f"Checking {len(rows)} of {len(artists)} artists this run.")
+    for row in rows:
+        artist, mode = row.artist, news_mode(row.news)
+        presale_only = mode == NEWS_PRESALE
         ok = True
-        try:
-            items = parse_news_feed(fetch_news_feed(news_query(artist, row.news_query, presale_only)))
-            hits = news_finds(artist, items, now, presale_only, row.news_query)
-            candidates += hits
-            print(f"{artist}: {len(items)} headlines, {len(hits)} count")
-            for h in hits:
-                print(f"    [{h['kind']}] {h['title']} ({h['source']})")
-        except AlertSourceError as e:
-            ok = False
-            problems.append(f"{artist} news: {e}")
+        if mode != NEWS_OFF:
+            try:
+                items = parse_news_feed(fetch_news_feed(news_query(artist, row.news_query, presale_only)))
+                hits = news_finds(artist, items, now, presale_only, row.news_query)
+                candidates += hits
+                print(f"{artist}: {len(items)} headlines, {len(hits)} count")
+                for h in hits:
+                    print(f"    [{h['kind']}] {h['title']} ({h['source']})")
+            except AlertSourceError as e:
+                ok = False
+                problems.append(f"{artist} news: {e}")
+        else:
+            print(f"{artist}: news off, SeatGeek only")
         if sg_id:
             try:
                 shows = show_finds(artist, fetch_nearby_events(artist, sg_id))
@@ -87,7 +94,7 @@ def main() -> int:
                 problems.append(f"{artist} SeatGeek: {e}")
         if ok:
             checked.append(artist)
-        time.sleep(1)  # be gentle with both services
+        time.sleep(0.5)  # be gentle with both services
 
     add, email = new_finds(found, candidates, now)
     # Only artists whose check fully worked get their first-check marker, so a failed first
@@ -112,7 +119,7 @@ def main() -> int:
     if text != read(FOUND_CSV):
         FOUND_CSV.write_text(text, encoding="utf-8")
         print("alerts_found.csv updated.")
-    if problems and len(problems) >= len(artists):
+    if rows and len(problems) >= len(rows):
         print("Every source failed this run.")
         return 1
     return 0

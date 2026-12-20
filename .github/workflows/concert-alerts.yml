@@ -30,7 +30,7 @@ concurrency:
 jobs:
   check:
     runs-on: ubuntu-latest
-    timeout-minutes: 15
+    timeout-minutes: 25
     steps:
       - uses: actions/checkout@v4
 
@@ -48,7 +48,7 @@ jobs:
           SEATGEEK_CLIENT_ID: ${{ secrets.SEATGEEK_CLIENT_ID }}
         run: |
           if [ "${{ github.event_name }}" = "pull_request" ]; then
-            python -u scripts/check_alerts.py --dry-run
+            python -u scripts/check_alerts.py --dry-run --all
           else
             python -u scripts/check_alerts.py
           fi

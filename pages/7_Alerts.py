@@ -6,7 +6,8 @@ not here. This page only shows alerts_found.csv and edits alerts_artists.csv (ow
 import pandas as pd
 import streamlit as st
 
-from analytics.alerts import KIND_LABELS, PRESALE, SHOW, TOUR, now_utc, recent_finds, yes
+from analytics.alerts import (KIND_LABELS, NEWS_OFF, NEWS_PRESALE, PRESALE, SHOW, TOP, TOUR, news_mode,
+                              now_utc, recent_finds)
 from data.store import (get_alert_artists, get_alert_found, load_alert_artists_csv,
                         load_alert_found_csv, save_alert_artists)
 from services.auth import get_github_token, is_owner
@@ -16,7 +17,7 @@ REPO = st.secrets.get("GITHUB_REPO", "theraisinwarrior/setlistr")
 
 st.title("🔔 Concert Alerts")
 st.caption("Tour announcements, presale signups and shows near NYC for the artists below. "
-           "Checked about every hour; new finds are emailed.")
+           "New finds are emailed.")
 
 owner, token = is_owner(), get_github_token()
 can_save = owner and bool(token)
@@ -64,13 +65,16 @@ st.subheader(f"Tracked artists ({len(artists)})")
 if can_save:
     st.caption("Add a row at the bottom, or select rows and press the trash icon to remove them, then "
                "save. **news_query** is optional: a tighter search for names that are everyday words "
-               "(like `\"Goose\" band`). **presale_only** = yes keeps only presale and signup news.")
+               "(like `\"Goose\" band`). **news**: blank = all ticket news, presale = only presale and signup "
+               "news, off = SeatGeek only (for names like Boston). **group**: top = checked every hour, "
+               "songkick = checked about every 4 hours.")
     edited = st.data_editor(
         artists, num_rows="dynamic", use_container_width=True, hide_index=True, key="alerts_editor",
         column_config={
             "artist": st.column_config.TextColumn("artist", required=True),
             "news_query": st.column_config.TextColumn("news_query"),
-            "presale_only": st.column_config.SelectboxColumn("presale_only", options=["", "yes"]),
+            "news": st.column_config.SelectboxColumn("news", options=["", NEWS_PRESALE, NEWS_OFF]),
+            "group": st.column_config.SelectboxColumn("group", options=[TOP, "songkick"], default="songkick"),
         })
     edited = edited.fillna("")
     if st.button("💾 Save artists", disabled=edited.equals(artists)):
@@ -89,8 +93,10 @@ if can_save:
                                                 "first finds show here without an email.")
             st.rerun()
 else:
-    view = artists.assign(presale_only=artists["presale_only"].map(lambda v: "Presale news only" if yes(v) else ""))
-    st.dataframe(view.rename(columns={"artist": "Artist", "presale_only": "Note"})[["Artist", "Note"]],
-                 hide_index=True, use_container_width=True)
+    notes = {NEWS_PRESALE: "Presale news only", NEWS_OFF: "Shows only (no news)", "": ""}
+    view = pd.DataFrame({"Artist": artists["artist"],
+                         "Checked": artists["group"].map(lambda g: "Hourly" if g in ("", TOP) else "Every ~4 hours"),
+                         "Note": artists["news"].map(lambda v: notes[news_mode(v)])})
+    st.dataframe(view, hide_index=True, use_container_width=True)
     if owner and not token:
         st.caption("Add GITHUB_TOKEN to the app's secrets to edit this list here.")

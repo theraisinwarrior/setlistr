@@ -3,10 +3,12 @@
 Used by pages/7_Alerts.py (the tab) and scripts/check_alerts.py (the GitHub Action that emails).
 
 Files in the repo:
-- alerts_artists.csv: artist, news_query, presale_only. news_query replaces the quoted artist
+- alerts_artists.csv: artist, news_query, news, group. news_query replaces the quoted artist
   name in the Google News search (for names that are also everyday words, e.g. "Goose" band).
-  presale_only = "yes" keeps only presale/signup headlines (for huge acts whose "tickets"
-  headlines are mostly resale and price stories).
+  news = "presale" keeps only presale/signup headlines (for huge acts whose "tickets" headlines
+  are mostly resale and price stories); news = "off" skips Google News (names like Boston or
+  Queen that headlines use for other things) and relies on SeatGeek. group = "top" (top Spotify
+  artists, checked every run) or "songkick" (checked in turns, each about every ROTATE hours).
 - alerts_found.csv: everything the Action has found, so it never emails the same thing twice.
   kind "checked" rows mark that an artist's first check is done (its first finds aren't emailed).
 """
@@ -19,7 +21,9 @@ from urllib.parse import quote_plus
 
 import pandas as pd
 
-ARTIST_FIELDS = ["artist", "news_query", "presale_only"]
+ARTIST_FIELDS = ["artist", "news_query", "news", "group"]
+NEWS_PRESALE, NEWS_OFF, TOP = "presale", "off", "top"
+ROTATE = 4  # songkick-group artists are split into this many turns, one per hourly run
 FOUND_FIELDS = ["found_at", "artist", "kind", "title", "link", "source", "event_date", "venue", "key"]
 
 PRESALE, TOUR, SHOW, CHECKED = "presale", "tour", "show", "checked"
@@ -42,7 +46,7 @@ TOUR_RE = re.compile(r"\b(tour|tours|touring|tickets?|on sale|dates|concerts?|sh
 NOISE_RE = re.compile(r"\b(resales?|resell\w*|cheapest|cheap|prices?|priced|how much|under \$|stubhub|"
                       r"vivid seats|seatgeek|discount|deals?|last[- ]minute|scalp\w*|lawsuit|sued|"
                       r"scams?|fake|review|setlist|recap|photos?|gallery|playing|give away|giveaway|"
-                      r"partners?|revive\w*|still get)\b", re.I)
+                      r"partners?|revive\w*|still get|tribute)\b", re.I)
 # Tour news only about far-away places (kept when it also mentions North America or nearby)
 FAR_RE = re.compile(r"\b(australia\w*|new zealand|uk|u\.k\.|britain|british|europe\w*|ireland|dublin|"
                     r"london|japan\w*|tokyo|asia\w*|latin america\w*|mexico|canc[uú]n|brazil|"
@@ -63,8 +67,18 @@ def _key(text) -> str:
     return "".join(ch for ch in str(text).lower() if ch.isalnum())
 
 
-def yes(value) -> bool:
-    return str(value).strip().lower() in ("yes", "y", "true", "1", "x")
+def news_mode(value) -> str:
+    """'' (all ticket news), NEWS_PRESALE or NEWS_OFF from the news column."""
+    v = str(value or "").strip().lower()
+    return v if v in (NEWS_PRESALE, NEWS_OFF) else ""
+
+
+def due(artist: str, group: str, hour: int) -> bool:
+    """Is this artist checked on the run at this UTC hour? Top artists every run; the rest
+    in ROTATE fixed turns (by name, so adding someone doesn't reshuffle everyone)."""
+    if str(group or "").strip().lower() in ("", TOP):
+        return True
+    return sum(map(ord, _key(artist))) % ROTATE == hour % ROTATE
 
 
 # ---------- the two CSV files ----------
