@@ -8,7 +8,7 @@ Files in the repo:
   news = "presale" keeps only presale/signup headlines (for huge acts whose "tickets" headlines
   are mostly resale and price stories); news = "off" skips Google News (names like Boston or
   Queen that headlines use for other things) and relies on SeatGeek. group = "top" (top Spotify
-  artists, checked every run) or "songkick" (checked in turns, each about every ROTATE hours).
+  artists) or "songkick" (Alex's other Songkick follows) is just a label; all are checked each run.
 - alerts_found.csv: everything the Action has found, so it never emails the same thing twice.
   kind "checked" rows mark that an artist's first check is done (its first finds aren't emailed).
 """
@@ -23,13 +23,12 @@ import pandas as pd
 
 ARTIST_FIELDS = ["artist", "news_query", "news", "group"]
 NEWS_PRESALE, NEWS_OFF, TOP = "presale", "off", "top"
-ROTATE = 4  # songkick-group artists are split into this many turns, one per hourly run
 FOUND_FIELDS = ["found_at", "artist", "kind", "title", "link", "source", "event_date", "venue", "key"]
 
 PRESALE, TOUR, SHOW, CHECKED = "presale", "tour", "show", "checked"
 KIND_LABELS = {PRESALE: "Presale / signup", TOUR: "Tour announcement", SHOW: "Show listed near NYC"}
 
-NEWS_DAYS = 2          # Google News lookback; covers runs GitHub skips
+NEWS_DAYS = 3          # Google News lookback: the run is daily, and GitHub sometimes skips one
 KEEP_DAYS = 90         # finds older than this are dropped from alerts_found.csv
 PER_ARTIST_EMAIL = 3   # news headlines per artist per email (a big tour makes dozens)
 
@@ -78,14 +77,6 @@ def news_mode(value) -> str:
     """'' (all ticket news), NEWS_PRESALE or NEWS_OFF from the news column."""
     v = str(value or "").strip().lower()
     return v if v in (NEWS_PRESALE, NEWS_OFF) else ""
-
-
-def due(artist: str, group: str, hour: int) -> bool:
-    """Is this artist checked on the run at this UTC hour? Top artists every run; the rest
-    in ROTATE fixed turns (by name, so adding someone doesn't reshuffle everyone)."""
-    if str(group or "").strip().lower() in ("", TOP):
-        return True
-    return sum(map(ord, _key(artist))) % ROTATE == hour % ROTATE
 
 
 # ---------- the two CSV files ----------

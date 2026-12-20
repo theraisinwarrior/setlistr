@@ -48,7 +48,7 @@ def test_news_query_uses_override_and_presale_terms():
     assert news_query("Goose", '"Goose" band').startswith('"Goose" band (')
     assert news_query("U2").startswith('"U2" (tour OR')
     assert "tour OR" not in news_query("Taylor Swift", presale_only=True)
-    assert news_query("U2").endswith("when:2d")
+    assert news_query("U2").endswith("when:3d")
 
 
 def _event(id_, name, day="2027-06-12T19:30:00", status="normal", city="East Rutherford", state="NJ"):
@@ -134,13 +134,6 @@ def test_seeded_artist_list_top_plus_songkick():
     assert {"U2", "Queens of the Stone Age", "Foo Fighters", "Harry Styles", "Boston"} <= set(df["artist"])
     assert "Goose (USA)" not in set(df["artist"])
     assert df.loc[df["artist"] == "Boston", "news"].item() == "off"
-
-
-def test_rotation_checks_top_every_hour_and_each_other_artist_once_per_cycle():
-    from analytics.alerts import ROTATE, due
-    assert all(due("U2", "top", h) for h in range(24))
-    for name in ("Boston", "Wilderado", "Raveena"):
-        assert sum(due(name, "songkick", h) for h in range(ROTATE)) == 1
 
 
 def test_real_headlines_from_first_live_run():

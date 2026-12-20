@@ -24,7 +24,7 @@ import pandas as pd  # noqa: E402
 
 from analytics.alerts import (build_email, found_to_csv, mark_checked, new_finds, news_finds,  # noqa: E402
                               news_query, now_utc, parse_artists, parse_found, parse_news_feed,
-                              prune, show_finds, due, news_mode, NEWS_OFF, NEWS_PRESALE)
+                              prune, show_finds, news_mode, NEWS_OFF, NEWS_PRESALE)
 from services.alert_sources import AlertSourceError, fetch_nearby_events, fetch_news_feed  # noqa: E402
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -53,7 +53,6 @@ def send_email(subject: str, text: str, html: str) -> None:
 def main() -> int:
     ap = argparse.ArgumentParser()
     ap.add_argument("--dry-run", action="store_true", help="print finds; send and save nothing")
-    ap.add_argument("--all", action="store_true", help="check every artist, not just this hour's turn")
     args = ap.parse_args()
 
     now = now_utc()
@@ -64,8 +63,8 @@ def main() -> int:
         print("SEATGEEK_CLIENT_ID not set: checking news only.")
 
     candidates, problems, checked = [], [], []
-    rows = [r for r in artists.itertuples() if args.all or due(r.artist, r.group, now.hour)]
-    print(f"Checking {len(rows)} of {len(artists)} artists this run.")
+    rows = list(artists.itertuples())
+    print(f"Checking {len(rows)} artists.")
     for row in rows:
         artist, mode = row.artist, news_mode(row.news)
         presale_only = mode == NEWS_PRESALE

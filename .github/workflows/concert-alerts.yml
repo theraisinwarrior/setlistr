@@ -7,9 +7,9 @@ name: Concert alerts
 
 on:
   schedule:
-    # Hourly. GitHub skips many scheduled runs; each run looks back 2 days, so the next
-    # run that does happen catches up.
-    - cron: "41 * * * *"
+    # Once a day, 8:17 UTC = 3:17 AM Eastern (4:17 AM in summer). GitHub sometimes skips a
+    # scheduled run; news is looked back 3 days, so the next day's run catches up.
+    - cron: "17 8 * * *"
   workflow_dispatch:
   pull_request:
     paths:
@@ -48,7 +48,7 @@ jobs:
           SEATGEEK_CLIENT_ID: ${{ secrets.SEATGEEK_CLIENT_ID }}
         run: |
           if [ "${{ github.event_name }}" = "pull_request" ]; then
-            python -u scripts/check_alerts.py --dry-run --all
+            python -u scripts/check_alerts.py --dry-run
           else
             python -u scripts/check_alerts.py
           fi

@@ -17,7 +17,7 @@ REPO = st.secrets.get("GITHUB_REPO", "theraisinwarrior/setlistr")
 
 st.title("🔔 Concert Alerts")
 st.caption("Tour announcements, presale signups and shows near NYC for the artists below. "
-           "New finds are emailed.")
+           "Checked once a day overnight; new finds are emailed.")
 
 owner, token = is_owner(), get_github_token()
 can_save = owner and bool(token)
@@ -66,8 +66,8 @@ if can_save:
     st.caption("Add a row at the bottom, or select rows and press the trash icon to remove them, then "
                "save. **news_query** is optional: a tighter search for names that are everyday words "
                "(like `\"Goose\" band`). **news**: blank = all ticket news, presale = only presale and signup "
-               "news, off = SeatGeek only (for names like Boston). **group**: top = checked every hour, "
-               "songkick = checked about every 4 hours.")
+               "news, off = SeatGeek only (for names like Boston). **group** is just a label "
+               "(top Spotify artists or Songkick follows).")
     edited = st.data_editor(
         artists, num_rows="dynamic", use_container_width=True, hide_index=True, key="alerts_editor",
         column_config={
@@ -95,7 +95,7 @@ if can_save:
 else:
     notes = {NEWS_PRESALE: "Presale news only", NEWS_OFF: "Shows only (no news)", "": ""}
     view = pd.DataFrame({"Artist": artists["artist"],
-                         "Checked": artists["group"].map(lambda g: "Hourly" if g in ("", TOP) else "Every ~4 hours"),
+                         "From": artists["group"].map(lambda g: "Top Spotify" if g in ("", TOP) else "Songkick"),
                          "Note": artists["news"].map(lambda v: notes[news_mode(v)])})
     st.dataframe(view, hide_index=True, use_container_width=True)
     if owner and not token:
