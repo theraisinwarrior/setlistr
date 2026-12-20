@@ -174,6 +174,7 @@ def test_real_headlines_from_songkick_run():
             ("Lorde", "Charli XCX, RÜFÜS DU SOL, Twenty One Pilots, Lorde Headline Austin City Limits Festival"),
             ("Queens of the Stone Age", "Queens Of The Stone Age - Spark Arena: December 20, 2026"),
             ("Queens of the Stone Age", "Queens of the Stone Age, Pixies Seattle tickets for May 7 show"),
+            ("Noah Kahan", "Noah Kahan's Out of the Blue Festival Returns to Cancún With Hayley Williams"),
             ("U2", "U2 at San Siro, ticket rush: up to 1000 euros for VIP packages"),
             ("The Beach Boys", "Al Jardine, Last Surviving Beach Boys Founder, Cancels Tour Dates")]
     keep = [("Gary Clark Jr.", "Gary Clark Jr. Plots 2026 U.S. Headlining Tour"),

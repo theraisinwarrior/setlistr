@@ -204,7 +204,7 @@ def headline_kind(artist: str, title: str, presale_only: bool = False, exclude: 
     for n in names:  # so "Queens of the Stone Age" doesn't count as Queens, NY
         rest = rest.replace(f" {n} ", " ")
     near = NEAR_RE.search(rest)
-    if FAR_RE.search(rest) and not near:
+    if (FAR_RE.search(rest) or FAR_RE.search(title)) and not near:
         return None
     if CITY_RE.search(title) and not near:
         return None

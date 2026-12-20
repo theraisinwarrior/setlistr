@@ -3,6 +3,8 @@
 Used by scripts/check_alerts.py. Each function raises AlertSourceError with a short message on
 failure, so one bad artist or a source outage doesn't stop the whole check.
 """
+import time
+
 import requests
 
 from analytics.alerts import NYC_LAT, NYC_LON, RANGE_MILES, news_url
@@ -18,10 +20,14 @@ class AlertSourceError(Exception):
 
 def fetch_news_feed(query: str) -> str:
     """The Google News RSS text for a search."""
-    try:
-        resp = requests.get(news_url(query), headers=HEADERS, timeout=TIMEOUT)
-    except requests.RequestException as e:
-        raise AlertSourceError(f"Google News unreachable ({type(e).__name__})")
+    for attempt in range(2):  # Google answers 429 to bursts; one polite retry
+        try:
+            resp = requests.get(news_url(query), headers=HEADERS, timeout=TIMEOUT)
+        except requests.RequestException as e:
+            raise AlertSourceError(f"Google News unreachable ({type(e).__name__})")
+        if resp.status_code != 429 or attempt:
+            break
+        time.sleep(20)
     if not resp.ok:
         raise AlertSourceError(f"Google News returned {resp.status_code}")
     return resp.text

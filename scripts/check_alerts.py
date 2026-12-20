@@ -94,7 +94,7 @@ def main() -> int:
                 problems.append(f"{artist} SeatGeek: {e}")
         if ok:
             checked.append(artist)
-        time.sleep(0.5)  # be gentle with both services
+        time.sleep(1)  # be gentle with both services
 
     add, email = new_finds(found, candidates, now)
     # Only artists whose check fully worked get their first-check marker, so a failed first
