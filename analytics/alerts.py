@@ -13,6 +13,8 @@ Files in the repo:
   The Night Sweats). Matching also ignores a leading "The", a trailing "Band", and & vs and.
 - alerts_found.csv: everything the Action has found, so it never emails the same thing twice.
   kind "checked" rows mark that an artist's first check is done (its first finds aren't emailed).
+  kind "hidden" rows hide a show from the tab (key "hidden:<show key>"). The show's own row stays,
+  so the nightly check still knows it and never emails it again.
 """
 import io
 import re
@@ -27,7 +29,7 @@ ARTIST_FIELDS = ["artist", "news_query", "news", "group", "aliases"]
 NEWS_PRESALE, NEWS_OFF, TOP = "presale", "off", "top"
 FOUND_FIELDS = ["found_at", "artist", "kind", "title", "link", "source", "event_date", "venue", "key"]
 
-PRESALE, TOUR, SHOW, CHECKED = "presale", "tour", "show", "checked"
+PRESALE, TOUR, SHOW, CHECKED, HIDDEN = "presale", "tour", "show", "checked", "hidden"
 KIND_LABELS = {PRESALE: "Presale / signup", TOUR: "Tour announcement", SHOW: "Show listed near NYC"}
 
 NEWS_DAYS = 3          # Google News lookback: the run is daily, and GitHub sometimes skips one
@@ -305,7 +307,7 @@ def prune(found: pd.DataFrame, now: datetime, artists: list = None) -> pd.DataFr
     when = pd.to_datetime(found["found_at"], errors="coerce", utc=True)
     fresh = when >= pd.Timestamp(now - timedelta(days=KEEP_DAYS))
     # a listed show stays until it has happened, so SeatGeek doesn't make it look new again
-    upcoming = (found["kind"] == SHOW) & ((found["event_date"] >= now.strftime("%Y-%m-%d")) | (found["event_date"] == ""))
+    upcoming = found["kind"].isin([SHOW, HIDDEN]) & ((found["event_date"] >= now.strftime("%Y-%m-%d")) | (found["event_date"] == ""))
     keep = fresh | when.isna() | upcoming
     is_checked = found["kind"] == CHECKED
     if artists is not None:
@@ -322,17 +324,47 @@ def recent_finds(found: pd.DataFrame, now: datetime, days: int = 30) -> pd.DataF
     """Finds from the last `days` days, newest first, without the bookkeeping rows."""
     if found is None or found.empty:
         return pd.DataFrame(columns=FOUND_FIELDS)
-    df = found[found["kind"] != CHECKED].copy()
+    df = found[~found["kind"].isin([CHECKED, HIDDEN])].copy()
     when = pd.to_datetime(df["found_at"], errors="coerce", utc=True)
     df = df[when >= pd.Timestamp(now - timedelta(days=days))]
     return df.assign(_w=when).sort_values("_w", ascending=False).drop(columns="_w").reset_index(drop=True)
 
 
-def upcoming_shows(found: pd.DataFrame, today: str) -> pd.DataFrame:
-    """Every SeatGeek show still to come (or date TBA), soonest first, however long ago it was found."""
+def hidden_keys(found: pd.DataFrame) -> set:
+    """Keys of shows hidden from the tab."""
+    if found is None or found.empty:
+        return set()
+    return {k[len("hidden:"):] for k in found.loc[found["kind"] == HIDDEN, "key"]}
+
+
+def hide_rows(shows: list, now: datetime) -> list:
+    """'hidden' rows for shows picked on the tab."""
+    stamp = now.astimezone(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
+    return [{**{f: r.get(f, "") for f in FOUND_FIELDS}, "found_at": stamp, "kind": HIDDEN,
+             "key": f"hidden:{r['key']}"} for r in shows]
+
+
+def hide_shows(found: pd.DataFrame, shows: list, now: datetime) -> pd.DataFrame:
+    """found plus hidden rows for shows not hidden yet."""
+    done = hidden_keys(found)
+    rows = [r for r in hide_rows(shows, now) if r["key"][len("hidden:"):] not in done]
+    return pd.concat([found, pd.DataFrame(rows, columns=FOUND_FIELDS)], ignore_index=True)
+
+
+def unhide_shows(found: pd.DataFrame, keys: list) -> pd.DataFrame:
+    """found without the hidden rows for these show keys."""
+    drop = {f"hidden:{k}" for k in keys}
+    return found[~((found["kind"] == HIDDEN) & found["key"].isin(drop))].reset_index(drop=True)
+
+
+def upcoming_shows(found: pd.DataFrame, today: str, hidden: bool = False) -> pd.DataFrame:
+    """Every SeatGeek show still to come (or date TBA), soonest first, however long ago it was found.
+    Shows hidden on the tab are left out (or, with hidden=True, they're the only ones returned)."""
     if found is None or found.empty:
         return pd.DataFrame(columns=FOUND_FIELDS)
-    df = found[(found["kind"] == SHOW) & ((found["event_date"] >= today) | (found["event_date"] == ""))]
+    gone = found["key"].isin(hidden_keys(found))
+    df = found[(found["kind"] == SHOW) & (gone if hidden else ~gone)
+               & ((found["event_date"] >= today) | (found["event_date"] == ""))]
     return df.assign(_d=df["event_date"].replace("", "9999")).sort_values(["_d", "artist"]) \
              .drop(columns="_d").reset_index(drop=True)
 

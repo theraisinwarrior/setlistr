@@ -237,6 +237,18 @@ def save_alert_artists(repo: str, token: str, df: pd.DataFrame, message: str) ->
     get_alert_artists.clear()
 
 
+def save_alert_found(repo: str, token: str, change, message: str) -> None:
+    """Re-read alerts_found.csv from GitHub, apply change(df) -> df, and commit it.
+    Reading first keeps anything the nightly Action committed in the meantime."""
+    from analytics.alerts import found_to_csv, parse_found
+    from services.github_store import read_file, write_file
+    old, sha = read_file(repo, ALERT_FOUND_CSV, token)
+    new = found_to_csv(change(parse_found(old)))
+    if new != old:
+        write_file(repo, ALERT_FOUND_CSV, token, new, sha, message)
+    get_alert_found.clear()
+
+
 @st.cache_data(ttl=3600, show_spinner=False)
 def lookup_ticket_link(url: str, sg_client_id: str) -> dict:
     """Watchlist fields for a pasted ticket link. Failures raise LinkError (not cached)."""
