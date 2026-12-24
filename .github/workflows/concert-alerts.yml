@@ -1,0 +1,75 @@
+# Concert alerts: checks every artist in alerts_artists.csv for tour news, presale signups
+# (Google News) and shows within ~110 miles of NYC (SeatGeek), emails only new finds, and
+# commits alerts_found.csv so nothing is emailed twice.
+# Run it by hand from the repo's Actions tab: Concert alerts -> Run workflow.
+# On pull requests that touch it, it does a dry run: prints what it finds, sends and saves nothing.
+name: Concert alerts
+
+on:
+  schedule:
+    # Once a day, 8:17 UTC = 3:17 AM Eastern (4:17 AM in summer). GitHub sometimes skips a
+    # scheduled run; news is looked back 3 days, so the next day's run catches up.
+    - cron: "17 8 * * *"
+  workflow_dispatch:
+  pull_request:
+    paths:
+      - .github/workflows/concert-alerts.yml
+      - scripts/check_alerts.py
+      - analytics/alerts.py
+      - services/alert_sources.py
+      - alerts_artists.csv
+
+permissions:
+  contents: write  # to commit alerts_found.csv
+  actions: write   # for the re-enable step below
+
+concurrency:
+  group: concert-alerts
+  cancel-in-progress: false
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Install
+        run: pip install requests pandas
+
+      - name: Check for alerts
+        env:
+          ALERT_EMAIL: ${{ secrets.ALERT_EMAIL }}
+          GMAIL_APP_PASSWORD: ${{ secrets.GMAIL_APP_PASSWORD }}
+          ALERT_TO: ${{ secrets.ALERT_TO }}
+          SEATGEEK_CLIENT_ID: ${{ secrets.SEATGEEK_CLIENT_ID }}
+        run: |
+          if [ "${{ github.event_name }}" = "pull_request" ]; then
+            python -u scripts/check_alerts.py --dry-run
+          else
+            python -u scripts/check_alerts.py
+          fi
+
+      - name: Save what was found
+        if: github.event_name != 'pull_request'
+        run: |
+          if git diff --quiet -- alerts_found.csv; then
+            echo "Nothing new to save."; exit 0
+          fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add alerts_found.csv
+          git commit -m "Alerts: record new finds"
+          # The app may have saved alerts_artists.csv meanwhile; replay on top and retry once.
+          git pull --rebase origin main && git push || (sleep 5 && git pull --rebase origin main && git push)
+
+      # GitHub turns off scheduled workflows in a repo with no commits for 60 days.
+      - name: Keep this schedule switched on
+        if: github.event_name == 'schedule'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh api -X PUT "repos/${{ github.repository }}/actions/workflows/concert-alerts.yml/enable"

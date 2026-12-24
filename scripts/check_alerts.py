@@ -1,0 +1,130 @@
+"""Check every tracked artist for tour news, presale signups and shows near NYC; email what's new.
+
+Run by .github/workflows/concert-alerts.yml. Reads alerts_artists.csv and alerts_found.csv in the
+repo checkout, then (unless --dry-run) emails one digest and rewrites alerts_found.csv, which the
+workflow commits.
+
+    python scripts/check_alerts.py --dry-run     # print what it would send; changes nothing
+
+Environment (GitHub secrets): ALERT_EMAIL + GMAIL_APP_PASSWORD (the Gmail account that sends,
+ideally a separate account made just for this), ALERT_TO (optional; where to send, defaults to
+ALERT_EMAIL), SEATGEEK_CLIENT_ID (optional; without it only the news is checked),
+ALERTS_APP_URL (optional link to the Alerts tab in the email).
+"""
+import argparse
+import os
+import smtplib
+import sys
+import time
+from email.message import EmailMessage
+from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
+
+import pandas as pd  # noqa: E402
+
+from analytics.alerts import (build_email, found_to_csv, mark_checked, new_finds, news_finds,  # noqa: E402
+                              news_query, now_utc, parse_artists, parse_found, parse_news_feed,
+                              prune, show_finds, news_mode, NEWS_OFF, NEWS_PRESALE)
+from services.alert_sources import AlertSourceError, fetch_nearby_events, fetch_news_feed  # noqa: E402
+
+ROOT = Path(__file__).resolve().parent.parent
+ARTISTS_CSV = ROOT / "alerts_artists.csv"
+FOUND_CSV = ROOT / "alerts_found.csv"
+DEFAULT_APP_URL = "https://setlistr.streamlit.app/Alerts"
+
+
+def read(path: Path) -> str:
+    return path.read_text(encoding="utf-8") if path.exists() else ""
+
+
+def send_email(subject: str, text: str, html: str) -> None:
+    sender, password = os.environ.get("ALERT_EMAIL", ""), os.environ.get("GMAIL_APP_PASSWORD", "")
+    if not sender or not password:
+        raise SystemExit("ALERT_EMAIL or GMAIL_APP_PASSWORD secret is missing; nothing was recorded.")
+    msg = EmailMessage()
+    to = os.environ.get("ALERT_TO", "").strip() or sender
+    msg["Subject"], msg["From"], msg["To"] = subject, f"Setlistr <{sender}>", to
+    msg.set_content(text)
+    msg.add_alternative(html, subtype="html")
+    with smtplib.SMTP_SSL("smtp.gmail.com", 465, timeout=30) as smtp:
+        smtp.login(sender, password.replace(" ", ""))
+        smtp.send_message(msg)
+
+
+def main() -> int:
+    ap = argparse.ArgumentParser()
+    ap.add_argument("--dry-run", action="store_true", help="print finds; send and save nothing")
+    args = ap.parse_args()
+
+    now = now_utc()
+    artists = parse_artists(read(ARTISTS_CSV))
+    found = parse_found(read(FOUND_CSV))
+    sg_id = os.environ.get("SEATGEEK_CLIENT_ID", "")
+    if not sg_id:
+        print("SEATGEEK_CLIENT_ID not set: checking news only.")
+
+    candidates, problems, checked = [], [], []
+    rows = list(artists.itertuples())
+    print(f"Checking {len(rows)} artists.")
+    for row in rows:
+        artist, mode = row.artist, news_mode(row.news)
+        presale_only = mode == NEWS_PRESALE
+        ok = True
+        if mode != NEWS_OFF:
+            try:
+                items = parse_news_feed(fetch_news_feed(news_query(artist, row.news_query, presale_only)))
+                hits = news_finds(artist, items, now, presale_only, row.news_query)
+                candidates += hits
+                print(f"{artist}: {len(items)} headlines, {len(hits)} count")
+                for h in hits:
+                    print(f"    [{h['kind']}] {h['title']} ({h['source']})")
+            except AlertSourceError as e:
+                ok = False
+                problems.append(f"{artist} news: {e}")
+        else:
+            print(f"{artist}: news off, SeatGeek only")
+        if sg_id:
+            try:
+                shows = show_finds(artist, fetch_nearby_events(artist, sg_id))
+                candidates += shows
+                for s in shows:
+                    print(f"    [show] {s['event_date']} {s['venue']}")
+            except AlertSourceError as e:
+                ok = False
+                problems.append(f"{artist} SeatGeek: {e}")
+        if ok:
+            checked.append(artist)
+        time.sleep(1)  # be gentle with both services
+
+    add, email = new_finds(found, candidates, now)
+    # Only artists whose check fully worked get their first-check marker, so a failed first
+    # check can't make every old item look new later.
+    add += mark_checked(checked, found, now)
+    print(f"\n{len(add)} new rows, {len(email)} to email. Problems: {len(problems)}")
+    for p in problems:
+        print("  !", p)
+
+    if email:
+        subject, text, html = build_email(email, os.environ.get("ALERTS_APP_URL") or DEFAULT_APP_URL)
+        print(f"\nEmail subject: {subject}\n{text}")
+        if not args.dry_run:
+            send_email(subject, text, html)
+            print("Email sent.")
+
+    if args.dry_run:
+        print("\nDry run: alerts_found.csv not changed.")
+        return 0
+    new_found = prune(pd.concat([found, pd.DataFrame(add)], ignore_index=True), now, list(artists["artist"]))
+    text = found_to_csv(new_found)
+    if text != read(FOUND_CSV):
+        FOUND_CSV.write_text(text, encoding="utf-8")
+        print("alerts_found.csv updated.")
+    if rows and len(problems) >= len(rows):
+        print("Every source failed this run.")
+        return 1
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

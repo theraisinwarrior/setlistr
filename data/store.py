@@ -188,6 +188,55 @@ def save_watchlist_calendar(repo: str, token: str, df: pd.DataFrame) -> None:
         raise GitHubStoreError(f"Your watchlist was saved, but the calendar didn't update: {e}")
 
 
+ALERT_ARTISTS_CSV = "alerts_artists.csv"  # artists the concert-alerts Action checks
+ALERT_FOUND_CSV = "alerts_found.csv"      # what the Action has found (it commits this file)
+
+
+def _local_text(path: str) -> str:
+    try:
+        with open(path, encoding="utf-8") as f:
+            return f.read()
+    except FileNotFoundError:
+        return ""
+
+
+def load_alert_artists_csv() -> pd.DataFrame:
+    from analytics.alerts import parse_artists
+    return parse_artists(_local_text(ALERT_ARTISTS_CSV))
+
+
+def load_alert_found_csv() -> pd.DataFrame:
+    from analytics.alerts import parse_found
+    return parse_found(_local_text(ALERT_FOUND_CSV))
+
+
+@st.cache_data(ttl=300, show_spinner=False)
+def get_alert_artists(repo: str, token: str) -> pd.DataFrame:
+    """The latest alerts_artists.csv on GitHub. Cached 5 minutes, cleared after each save."""
+    from analytics.alerts import parse_artists
+    from services.github_store import read_file
+    return parse_artists(read_file(repo, ALERT_ARTISTS_CSV, token)[0])
+
+
+@st.cache_data(ttl=300, show_spinner=False)
+def get_alert_found(repo: str, token: str) -> pd.DataFrame:
+    """The latest alerts_found.csv on GitHub (the Action commits it between deploys)."""
+    from analytics.alerts import parse_found
+    from services.github_store import read_file
+    return parse_found(read_file(repo, ALERT_FOUND_CSV, token)[0])
+
+
+def save_alert_artists(repo: str, token: str, df: pd.DataFrame, message: str) -> None:
+    """Commit a new alerts_artists.csv (the whole edited list replaces the old one)."""
+    from analytics.alerts import artists_to_csv
+    from services.github_store import read_file, write_file
+    old, sha = read_file(repo, ALERT_ARTISTS_CSV, token)
+    new = artists_to_csv(df)
+    if new != old:
+        write_file(repo, ALERT_ARTISTS_CSV, token, new, sha, message)
+    get_alert_artists.clear()
+
+
 @st.cache_data(ttl=3600, show_spinner=False)
 def lookup_ticket_link(url: str, sg_client_id: str) -> dict:
     """Watchlist fields for a pasted ticket link. Failures raise LinkError (not cached)."""

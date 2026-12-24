@@ -16,5 +16,6 @@ pg = st.navigation([
     st.Page("pages/5_Shows.py", title="My Shows", icon="🎟️"),
     st.Page("pages/6_Predict.py", title="Predict the Setlist", icon="🔮"),
     st.Page("pages/7_Paste.py", title="Paste a Setlist", icon="📋"),
+    st.Page("pages/8_Alerts.py", title="Concert Alerts", icon="🔔"),
 ])
 pg.run()
