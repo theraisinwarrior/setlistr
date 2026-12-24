@@ -1,6 +1,6 @@
 """Concert alerts: which news headlines and ticket listings count, and what's new. Pure, no Streamlit.
 
-Used by pages/7_Alerts.py (the tab) and scripts/check_alerts.py (the GitHub Action that emails).
+Used by pages/8_Alerts.py (the tab) and scripts/check_alerts.py (the GitHub Action that emails).
 
 Files in the repo:
 - alerts_artists.csv: artist, news_query, news, group. news_query replaces the quoted artist
