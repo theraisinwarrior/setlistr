@@ -6,11 +6,12 @@ not here. This page only shows alerts_found.csv and edits alerts_artists.csv (ow
 import pandas as pd
 import streamlit as st
 
-from analytics.alerts import (KIND_LABELS, NEWS_OFF, NEWS_PRESALE, PRESALE, SHOW, TOP, TOUR, news_mode,
-                              now_utc, recent_finds, show_watch_row, upcoming_shows)
+from analytics.alerts import (KIND_LABELS, NEWS_OFF, NEWS_PRESALE, PRESALE, SHOW, TOP, TOUR, hide_shows,
+                              news_mode, now_utc, recent_finds, show_watch_row, unhide_shows, upcoming_shows)
 from analytics.watchlist import FIELDS, TICKETS, bought, ticket_rows
 from data.store import (get_alert_artists, get_alert_found, get_watchlist, load_alert_artists_csv,
-                        load_alert_found_csv, load_upcoming_csv, save_alert_artists, save_watchlist)
+                        load_alert_found_csv, load_upcoming_csv, save_alert_artists, save_alert_found,
+                        save_watchlist)
 from services.auth import get_github_token, is_owner
 from services.github_store import GitHubStoreError
 
@@ -66,11 +67,29 @@ def add_to_watchlist(rows: list, going: bool = False) -> None:
     st.rerun()
 
 
+def set_hidden(rows: list = (), unhide: list = ()) -> None:
+    """Hide picked shows from the list (or bring hidden ones back) by committing alerts_found.csv.
+    The shows stay in the file, so the nightly check still knows them and won't email them again."""
+    def change(df):
+        return unhide_shows(df, unhide) if unhide else hide_shows(df, rows, now_utc())
+    n = len(unhide) or len(rows)
+    try:
+        with st.spinner("Saving..."):
+            save_alert_found(REPO, token, change, f"Alerts: {'unhide' if unhide else 'hide'} {n} show(s)")
+    except GitHubStoreError as e:
+        st.error(str(e))
+        return
+    st.session_state["alerts_saved"] = (f"Brought back {n} show(s)." if unhide
+                                        else f"Removed {n} show(s) from the list. They won't be emailed again.")
+    st.rerun()
+
+
 st.subheader("Recent finds")
 now = now_utc()
 today = pd.Timestamp(now).tz_convert("America/New_York").strftime("%Y-%m-%d")
 recent = recent_finds(found, now, days=30)
 shows = upcoming_shows(found, today)
+hidden = upcoming_shows(found, today, hidden=True)
 counts = {PRESALE: (recent["kind"] == PRESALE).sum(), TOUR: (recent["kind"] == TOUR).sum(), SHOW: len(shows)}
 labels = {PRESALE: KIND_LABELS[PRESALE], TOUR: KIND_LABELS[TOUR], SHOW: "Upcoming shows near NYC"}
 if recent.empty and shows.empty:
@@ -93,7 +112,7 @@ else:
     with tabs[2]:
         if shows.empty:
             st.caption("No upcoming shows found.")
-        else:
+        if not shows.empty:
             # Going = Got Tickets on My Shows (setlist.fm upcoming shows + bought watchlist shows)
             going, wanted = set(), set()
             up = load_upcoming_csv()
@@ -117,20 +136,29 @@ else:
             config = {"Link": st.column_config.LinkColumn("Link", display_text="Tickets"),
                       "Status": st.column_config.TextColumn("Status", width="small")}
             if can_save:
-                st.caption("Tick shows on the left, then add them to My Shows: Want to See, or Got Tickets "
-                           "if you're going.")
+                st.caption("Tick shows on the left, then add them to My Shows (Want to See, or Got Tickets "
+                           "if you're going), or remove them from this list.")
                 pick = st.dataframe(table, hide_index=True, use_container_width=True, column_config=config,
                                     on_select="rerun", selection_mode="multi-row", key="show_pick")
                 rows = [shows.iloc[i].to_dict() for i in pick.selection.rows]
                 n = f" {len(rows)}" if rows else ""
-                b1, b2 = st.columns(2)
+                b1, b2, b3 = st.columns(3)
                 if b1.button(f"⭐ Add{n} to Want to See", disabled=not rows, use_container_width=True):
                     add_to_watchlist(rows)
                 if b2.button(f"🎟️ I'm going: add{n} to Got Tickets", disabled=not rows, use_container_width=True):
                     add_to_watchlist(rows, going=True)
+                if b3.button(f"🗑️ Remove{n} from this list", disabled=not rows, use_container_width=True):
+                    set_hidden(rows)
             else:
                 st.dataframe(table, hide_index=True, use_container_width=True,
                              column_config=config)
+        if can_save and not hidden.empty:
+            with st.expander(f"Removed shows ({len(hidden)})"):
+                labels_ = {r["key"]: f"{r['artist']} · {r['event_date'] or 'TBA'} · {r['venue']}"
+                           for r in hidden.to_dict("records")}
+                back = st.multiselect("Bring back", list(labels_), format_func=labels_.get, key="unhide_pick")
+                if st.button("↩️ Bring back", disabled=not back):
+                    set_hidden(unhide=back)
 
 # ---------- tracked artists ----------
 st.subheader(f"Tracked artists ({len(artists)})")

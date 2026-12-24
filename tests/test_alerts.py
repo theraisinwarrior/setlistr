@@ -215,3 +215,29 @@ def test_upcoming_shows_and_watchlist_row():
     assert row == {"artist": "Marcus King", "date": "2027-04-16", "venue": "Beacon Theatre - New York",
                    "city": "New York", "state": "NY", "on_sale": "", "link": "https://sg/1",
                    "notes": "Toy Factory Project", "status": ""}
+
+
+def test_hidden_show_leaves_list_but_is_never_new_again():
+    from datetime import datetime, timezone
+    from analytics.alerts import (FOUND_FIELDS, hide_shows, new_finds, prune, recent_finds, unhide_shows,
+                                  upcoming_shows)
+    import pandas as pd
+    now = datetime(2026, 12, 24, tzinfo=timezone.utc)
+    show = {"found_at": "2026-12-20T08:00:00Z", "artist": "U2", "kind": "show", "title": "U2",
+            "link": "https://x", "source": "SeatGeek", "event_date": "2027-06-01", "venue": "MetLife", "key": "sg:1"}
+    checked = {f: "" for f in FOUND_FIELDS} | {"artist": "U2", "kind": "checked", "key": "checked:u2"}
+    found = pd.DataFrame([show, checked], columns=FOUND_FIELDS)
+    found = hide_shows(found, [show], now)
+    found = hide_shows(found, [show], now)  # twice is a no-op
+    assert (found["kind"] == "hidden").sum() == 1
+    assert upcoming_shows(found, "2026-12-24").empty
+    assert list(upcoming_shows(found, "2026-12-24", hidden=True)["key"]) == ["sg:1"]
+    assert "hidden" not in set(recent_finds(found, now)["kind"])
+    # the nightly check sees it again: not added, not emailed
+    add, email = new_finds(found, [dict(show)], now)
+    assert add == [] and email == []
+    # months later, both rows are kept until the show happens
+    later = datetime(2027, 5, 1, tzinfo=timezone.utc)
+    assert len(prune(found, later, ["U2"])) == 3
+    back = unhide_shows(found, ["sg:1"])
+    assert list(upcoming_shows(back, "2026-12-24")["key"]) == ["sg:1"]
