@@ -255,3 +255,24 @@ def fetch_artist_setlist_detail_page(artist_mbid: str, page: int, api_key: str) 
     if resp.status_code != 200:
         raise SetlistFmError(f"setlist.fm returned an error (HTTP {resp.status_code}).")
     return compact_setlist_detail_page(resp.json())
+
+
+def fetch_setlist(setlist_id: str, api_key: str) -> dict:
+    """One setlist by its setlist.fm id (the hex code at the end of a setlist page's URL).
+
+    Returns {} when setlist.fm has no setlist with that id. Raises SetlistFmError on rate limits or errors.
+    """
+    url = f"{API_BASE}/setlist/{requests.utils.quote(setlist_id)}"
+    try:
+        resp = _get(url, api_key)
+    except requests.RequestException:
+        raise SetlistFmError("Couldn't reach setlist.fm.")
+    if resp is None:
+        raise SetlistFmError("Couldn't reach setlist.fm.")
+    if resp.status_code == 404:
+        return {}
+    if resp.status_code == 429:
+        raise SetlistFmError("setlist.fm is rate-limiting requests.")
+    if resp.status_code != 200:
+        raise SetlistFmError(f"setlist.fm returned an error (HTTP {resp.status_code}).")
+    return resp.json()
