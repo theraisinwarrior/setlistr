@@ -4,7 +4,7 @@ import streamlit as st
 
 from data.attendance import setlists_to_dataframe
 from services.setlistfm import (fetch_artist_setlist_detail_page, fetch_artist_setlist_page,
-                                fetch_artist_show_count, fetch_attended_setlists,
+                                fetch_artist_show_count, fetch_attended_setlists, fetch_setlist,
                                 fetch_year_setlists, fetch_year_show_count)
 
 ATTENDANCE_CSV = "attended_shows.csv"
@@ -48,6 +48,12 @@ def get_artist_setlist_detail_page(mbid: str, page: int, api_key: str) -> dict:
     """One page of an artist's setlists with set order and encores (Predict the Setlist).
     Failures raise SetlistFmError and aren't cached."""
     return fetch_artist_setlist_detail_page(mbid, int(page), api_key)
+
+
+@st.cache_data(ttl=6 * 3600, show_spinner=False, max_entries=200)  # setlists get edited after the show
+def get_setlist(setlist_id: str, api_key: str) -> dict:
+    """One setlist by id (Paste a Setlist page). Failures raise SetlistFmError and aren't cached."""
+    return fetch_setlist(setlist_id, api_key)
 
 
 def clear_sync_cache() -> None:
