@@ -328,6 +328,29 @@ def recent_finds(found: pd.DataFrame, now: datetime, days: int = 30) -> pd.DataF
     return df.assign(_w=when).sort_values("_w", ascending=False).drop(columns="_w").reset_index(drop=True)
 
 
+def upcoming_shows(found: pd.DataFrame, today: str) -> pd.DataFrame:
+    """Every SeatGeek show still to come (or date TBA), soonest first, however long ago it was found."""
+    if found is None or found.empty:
+        return pd.DataFrame(columns=FOUND_FIELDS)
+    df = found[(found["kind"] == SHOW) & ((found["event_date"] >= today) | (found["event_date"] == ""))]
+    return df.assign(_d=df["event_date"].replace("", "9999")).sort_values(["_d", "artist"]) \
+             .drop(columns="_d").reset_index(drop=True)
+
+
+def show_watch_row(row: dict) -> dict:
+    """watchlist.csv fields (My Shows' Want to See) for a found SeatGeek show."""
+    import re as _re
+    venue, city, state = str(row.get("venue", "")), "", ""
+    m = _re.match(r"^(.*) \((.*?)(?:, ([A-Z]{2}))?\)$", venue)
+    if m:
+        venue, city, state = m.group(1), m.group(2), m.group(3) or ""
+    title = str(row.get("title", ""))
+    notes = title if title and _key(title) != _key(row.get("artist", "")) else ""
+    return {"artist": row.get("artist", ""), "date": row.get("event_date", ""), "venue": venue.strip(),
+            "city": city.strip(), "state": state, "on_sale": "", "link": row.get("link", ""),
+            "notes": notes, "status": ""}
+
+
 def _line(r: dict) -> str:
     if r["kind"] == SHOW:
         return f"{r['event_date'] or 'Date TBA'} at {r['venue']}"
