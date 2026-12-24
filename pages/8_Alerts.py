@@ -7,9 +7,10 @@ import pandas as pd
 import streamlit as st
 
 from analytics.alerts import (KIND_LABELS, NEWS_OFF, NEWS_PRESALE, PRESALE, SHOW, TOP, TOUR, news_mode,
-                              now_utc, recent_finds)
-from data.store import (get_alert_artists, get_alert_found, load_alert_artists_csv,
-                        load_alert_found_csv, save_alert_artists)
+                              now_utc, recent_finds, show_watch_row, upcoming_shows)
+from analytics.watchlist import FIELDS
+from data.store import (get_alert_artists, get_alert_found, get_watchlist, load_alert_artists_csv,
+                        load_alert_found_csv, save_alert_artists, save_watchlist)
 from services.auth import get_github_token, is_owner
 from services.github_store import GitHubStoreError
 
@@ -34,31 +35,81 @@ if msg := st.session_state.pop("alerts_saved", ""):
     st.success(msg)
 
 # ---------- recent finds ----------
+def _k(text) -> str:
+    return "".join(ch for ch in str(text).lower() if ch.isalnum())
+
+
+def add_to_watchlist(rows: list) -> None:
+    """Commit the picked shows to watchlist.csv (My Shows → Want to See), skipping ones already there."""
+    new = [show_watch_row(r) for r in rows]
+
+    def change(df):
+        have = {(_k(a), str(d)) for a, d in zip(df["artist"], df["date"])}
+        add = [r for r in new if (_k(r["artist"]), r["date"]) not in have]
+        return pd.concat([df, pd.DataFrame(add, columns=FIELDS)], ignore_index=True)
+    try:
+        with st.spinner("Saving..."):
+            save_watchlist(REPO, token, change, f"Watchlist: add {len(new)} show(s) from Concert Alerts")
+    except GitHubStoreError as e:
+        st.error(str(e))
+        return
+    st.session_state["alerts_saved"] = f"Added {len(new)} show(s) to Want to See on My Shows."
+    st.rerun()
+
+
 st.subheader("Recent finds")
-recent = recent_finds(found, now_utc(), days=30)
-if recent.empty:
-    st.info("Nothing found in the last 30 days yet. The first check records what's already out "
-            "there without emailing, so it may take a day or two to fill in.")
+now = now_utc()
+today = pd.Timestamp(now).tz_convert("America/New_York").strftime("%Y-%m-%d")
+recent = recent_finds(found, now, days=30)
+shows = upcoming_shows(found, today)
+counts = {PRESALE: (recent["kind"] == PRESALE).sum(), TOUR: (recent["kind"] == TOUR).sum(), SHOW: len(shows)}
+labels = {PRESALE: KIND_LABELS[PRESALE], TOUR: KIND_LABELS[TOUR], SHOW: "Upcoming shows near NYC"}
+if recent.empty and shows.empty:
+    st.info("Nothing found yet. The first check records what's already out there without emailing, "
+            "so it may take a day or two to fill in.")
 else:
-    when = pd.to_datetime(recent["found_at"], utc=True).dt.tz_convert("America/New_York")
-    recent = recent.assign(Found=when.dt.strftime("%b %-d, %-I:%M %p"))
-    tabs = st.tabs([f"{KIND_LABELS[k]} ({(recent['kind'] == k).sum()})" for k in (PRESALE, TOUR, SHOW)])
-    for tab, kind in zip(tabs, (PRESALE, TOUR, SHOW)):
+    tabs = st.tabs([f"{labels[k]} ({counts[k]})" for k in (PRESALE, TOUR, SHOW)])
+    for tab, kind in zip(tabs, (PRESALE, TOUR)):
         part = recent[recent["kind"] == kind]
         with tab:
             if part.empty:
                 st.caption("None in the last 30 days.")
                 continue
-            if kind == SHOW:
-                table = part.rename(columns={"artist": "Artist", "event_date": "Date", "venue": "Venue",
-                                             "link": "Link"})[["Artist", "Date", "Venue", "Found", "Link"]]
-                label = "Tickets"
-            else:
-                table = part.rename(columns={"artist": "Artist", "title": "Headline", "source": "Source",
-                                             "link": "Link"})[["Artist", "Headline", "Source", "Found", "Link"]]
-                label = "Read"
+            when = pd.to_datetime(part["found_at"], utc=True).dt.tz_convert("America/New_York")
+            table = part.assign(Found=when.dt.strftime("%b %-d, %-I:%M %p")).rename(
+                columns={"artist": "Artist", "title": "Headline", "source": "Source", "link": "Link"}
+            )[["Artist", "Headline", "Source", "Found", "Link"]]
             st.dataframe(table, hide_index=True, use_container_width=True,
-                         column_config={"Link": st.column_config.LinkColumn("Link", display_text=label)})
+                         column_config={"Link": st.column_config.LinkColumn("Link", display_text="Read")})
+    with tabs[2]:
+        if shows.empty:
+            st.caption("No upcoming shows found.")
+        else:
+            listed = set()
+            if can_save:
+                try:
+                    w = get_watchlist(REPO, token)
+                    listed = {(_k(a), str(d)) for a, d in zip(w["artist"], w["date"])}
+                except GitHubStoreError:
+                    pass
+            table = shows.rename(columns={"artist": "Artist", "event_date": "Date", "venue": "Venue",
+                                          "link": "Link"})[["Artist", "Date", "Venue", "Link"]]
+            table.insert(0, "On list", [("⭐" if (_k(a), d) in listed else "")
+                                        for a, d in zip(shows["artist"], shows["event_date"])])
+            config = {"Link": st.column_config.LinkColumn("Link", display_text="Tickets"),
+                      "On list": st.column_config.TextColumn("On list", width="small")}
+            if can_save:
+                st.caption("Tick shows on the left, then add them to Want to See on My Shows. "
+                           "⭐ = already on your list.")
+                pick = st.dataframe(table, hide_index=True, use_container_width=True, column_config=config,
+                                    on_select="rerun", selection_mode="multi-row", key="show_pick")
+                rows = [shows.iloc[i].to_dict() for i in pick.selection.rows]
+                if st.button(f"➕ Add {len(rows)} to Want to See" if rows else "➕ Add to Want to See",
+                             disabled=not rows):
+                    add_to_watchlist(rows)
+            else:
+                st.dataframe(table.drop(columns="On list"), hide_index=True, use_container_width=True,
+                             column_config=config)
 
 # ---------- tracked artists ----------
 st.subheader(f"Tracked artists ({len(artists)})")

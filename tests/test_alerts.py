@@ -130,7 +130,7 @@ def test_seeded_artist_list_top_plus_songkick():
     from analytics.alerts import TOP
     text = (Path(__file__).parent.parent / "alerts_artists.csv").read_text(encoding="utf-8")
     df = parse_artists(text)
-    assert (df["group"] == TOP).sum() == 28
+    assert (df["group"] == TOP).sum() >= 25  # Alex edits this list on the tab
     assert "The Marcus King Band" not in set(df["artist"])
     assert {"U2", "Queens of the Stone Age", "Foo Fighters", "Harry Styles", "Boston"} <= set(df["artist"])
     assert "Goose (USA)" not in set(df["artist"])
@@ -196,3 +196,22 @@ def test_aliases_and_billing_name_variants_match():
     assert headline_kind("Mumford & Sons", "Mumford and Sons announce 2027 tour") == TOUR
     assert news_query("Nathaniel Rateliff & The Night Sweats", aliases=["Nathaniel Rateliff"]).startswith(
         '("Nathaniel Rateliff & The Night Sweats" OR "Nathaniel Rateliff") (')
+
+
+def test_upcoming_shows_and_watchlist_row():
+    from analytics.alerts import show_watch_row, upcoming_shows
+    found = pd.DataFrame([
+        {"found_at": "2026-10-01T00:00:00Z", "artist": "Marcus King", "kind": SHOW, "title": "Toy Factory Project",
+         "link": "https://sg/1", "source": "SeatGeek", "event_date": "2027-04-16",
+         "venue": "Beacon Theatre - New York (New York, NY)", "key": "sg:1"},
+        {"found_at": "2026-12-01T00:00:00Z", "artist": "U2", "kind": SHOW, "title": "U2", "link": "",
+         "source": "SeatGeek", "event_date": "2026-11-01", "venue": "Old (X, NJ)", "key": "sg:2"},
+        {"found_at": "2026-12-01T00:00:00Z", "artist": "U2", "kind": TOUR, "title": "t", "link": "",
+         "source": "", "event_date": "", "venue": "", "key": "n"},
+    ])
+    up = upcoming_shows(found, "2026-12-24")
+    assert list(up["key"]) == ["sg:1"]  # found long ago still listed; past show and news left out
+    row = show_watch_row(up.iloc[0].to_dict())
+    assert row == {"artist": "Marcus King", "date": "2027-04-16", "venue": "Beacon Theatre - New York",
+                   "city": "New York", "state": "NY", "on_sale": "", "link": "https://sg/1",
+                   "notes": "Toy Factory Project", "status": ""}
