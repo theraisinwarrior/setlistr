@@ -11,6 +11,11 @@ on:
     # scheduled run; news is looked back 3 days, so the next day's run catches up.
     - cron: "17 8 * * *"
   workflow_dispatch:
+    inputs:
+      test_email:
+        description: "Only send a test email (sample of recent finds); check and save nothing"
+        type: boolean
+        default: false
   pull_request:
     paths:
       - .github/workflows/concert-alerts.yml
@@ -48,7 +53,9 @@ jobs:
           ALERT_TO: ${{ secrets.ALERT_TO }}
           SEATGEEK_CLIENT_ID: ${{ secrets.SEATGEEK_CLIENT_ID }}
         run: |
-          if [ "${{ github.event_name }}" = "pull_request" ]; then
+          if [ "${{ inputs.test_email }}" = "true" ]; then
+            python -u scripts/check_alerts.py --test-email
+          elif [ "${{ github.event_name }}" = "pull_request" ]; then
             python -u scripts/check_alerts.py --dry-run
           else
             python -u scripts/check_alerts.py
