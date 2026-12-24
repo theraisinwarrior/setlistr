@@ -5,6 +5,7 @@ repo checkout, then (unless --dry-run) emails one digest and rewrites alerts_fou
 workflow commits.
 
     python scripts/check_alerts.py --dry-run     # print what it would send; changes nothing
+    python scripts/check_alerts.py --test-email  # email a sample of recent finds; changes nothing
 
 Environment (GitHub secrets): ALERT_EMAIL + GMAIL_APP_PASSWORD (the Gmail account that sends,
 ideally a separate account made just for this), ALERT_TO (optional; where to send, defaults to
@@ -23,7 +24,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 
 import pandas as pd  # noqa: E402
 
-from analytics.alerts import (build_email, found_to_csv, mark_checked, new_finds, news_finds,  # noqa: E402
+from analytics.alerts import (build_email, found_to_csv, recent_finds, mark_checked, new_finds, news_finds,  # noqa: E402
                               news_query, now_utc, parse_artists, parse_found, parse_news_feed,
                               prune, show_finds, news_mode, NEWS_OFF, NEWS_PRESALE)
 from services.alert_sources import AlertSourceError, fetch_nearby_events, fetch_news_feed  # noqa: E402
@@ -55,11 +56,23 @@ def send_email(subject: str, text: str, html: str) -> None:
 def main() -> int:
     ap = argparse.ArgumentParser()
     ap.add_argument("--dry-run", action="store_true", help="print finds; send and save nothing")
+    ap.add_argument("--test-email", action="store_true",
+                    help="email up to 5 recent finds to check the email setup; checks and saves nothing")
     args = ap.parse_args()
 
     now = now_utc()
     artists = parse_artists(read(ARTISTS_CSV))
     found = parse_found(read(FOUND_CSV))
+
+    if args.test_email:
+        sample = recent_finds(found, now, days=90).head(5).to_dict("records")
+        if not sample:
+            sample = [{"artist": "Setlistr", "kind": "tour", "title": "Test alert: nothing found yet",
+                       "link": DEFAULT_APP_URL, "source": "Setlistr", "event_date": "", "venue": "", "key": "test"}]
+        subject, text, html = build_email(sample, os.environ.get("ALERTS_APP_URL") or DEFAULT_APP_URL)
+        send_email("[TEST] " + subject, "This is a test of your Setlistr alert email.\n\n" + text, html)
+        print(f"Test email sent: [TEST] {subject}")
+        return 0
     sg_id = os.environ.get("SEATGEEK_CLIENT_ID", "")
     if not sg_id:
         print("SEATGEEK_CLIENT_ID not set: checking news only.")
