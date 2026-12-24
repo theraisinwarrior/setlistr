@@ -6,8 +6,9 @@ workflow commits.
 
     python scripts/check_alerts.py --dry-run     # print what it would send; changes nothing
 
-Environment (GitHub secrets): ALERT_EMAIL, GMAIL_APP_PASSWORD (Gmail app password, sends from
-and to ALERT_EMAIL), SEATGEEK_CLIENT_ID (optional; without it only the news is checked),
+Environment (GitHub secrets): ALERT_EMAIL + GMAIL_APP_PASSWORD (the Gmail account that sends,
+ideally a separate account made just for this), ALERT_TO (optional; where to send, defaults to
+ALERT_EMAIL), SEATGEEK_CLIENT_ID (optional; without it only the news is checked),
 ALERTS_APP_URL (optional link to the Alerts tab in the email).
 """
 import argparse
@@ -42,7 +43,8 @@ def send_email(subject: str, text: str, html: str) -> None:
     if not sender or not password:
         raise SystemExit("ALERT_EMAIL or GMAIL_APP_PASSWORD secret is missing; nothing was recorded.")
     msg = EmailMessage()
-    msg["Subject"], msg["From"], msg["To"] = subject, f"Setlistr <{sender}>", sender
+    to = os.environ.get("ALERT_TO", "").strip() or sender
+    msg["Subject"], msg["From"], msg["To"] = subject, f"Setlistr <{sender}>", to
     msg.set_content(text)
     msg.add_alternative(html, subtype="html")
     with smtplib.SMTP_SSL("smtp.gmail.com", 465, timeout=30) as smtp:
