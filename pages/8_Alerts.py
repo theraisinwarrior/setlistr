@@ -8,9 +8,9 @@ import streamlit as st
 
 from analytics.alerts import (KIND_LABELS, NEWS_OFF, NEWS_PRESALE, PRESALE, SHOW, TOP, TOUR, news_mode,
                               now_utc, recent_finds, show_watch_row, upcoming_shows)
-from analytics.watchlist import FIELDS
+from analytics.watchlist import FIELDS, TICKETS, bought, ticket_rows
 from data.store import (get_alert_artists, get_alert_found, get_watchlist, load_alert_artists_csv,
-                        load_alert_found_csv, save_alert_artists, save_watchlist)
+                        load_alert_found_csv, load_upcoming_csv, save_alert_artists, save_watchlist)
 from services.auth import get_github_token, is_owner
 from services.github_store import GitHubStoreError
 
@@ -39,21 +39,30 @@ def _k(text) -> str:
     return "".join(ch for ch in str(text).lower() if ch.isalnum())
 
 
-def add_to_watchlist(rows: list) -> None:
-    """Commit the picked shows to watchlist.csv (My Shows → Want to See), skipping ones already there."""
-    new = [show_watch_row(r) for r in rows]
+def add_to_watchlist(rows: list, going: bool = False) -> None:
+    """Commit the picked shows to watchlist.csv: Want to See, or Got Tickets when going=True
+    (a show already on Want to See is moved to Got Tickets). Shows already there are skipped."""
+    new = [{**show_watch_row(r), "status": TICKETS if going else ""} for r in rows]
 
     def change(df):
-        have = {(_k(a), str(d)) for a, d in zip(df["artist"], df["date"])}
-        add = [r for r in new if (_k(r["artist"]), r["date"]) not in have]
+        df = df.copy()
+        have = {(_k(a), str(d)): i for i, (a, d) in enumerate(zip(df["artist"], df["date"]))}
+        add = []
+        for r in new:
+            i = have.get((_k(r["artist"]), r["date"]))
+            if i is None:
+                add.append(r)
+            elif going:
+                df.iloc[i, df.columns.get_loc("status")] = TICKETS
         return pd.concat([df, pd.DataFrame(add, columns=FIELDS)], ignore_index=True)
+    where = "Got Tickets" if going else "Want to See"
     try:
         with st.spinner("Saving..."):
-            save_watchlist(REPO, token, change, f"Watchlist: add {len(new)} show(s) from Concert Alerts")
+            save_watchlist(REPO, token, change, f"Watchlist: {len(new)} show(s) to {where} from Concert Alerts")
     except GitHubStoreError as e:
         st.error(str(e))
         return
-    st.session_state["alerts_saved"] = f"Added {len(new)} show(s) to Want to See on My Shows."
+    st.session_state["alerts_saved"] = f"Added {len(new)} show(s) to {where} on My Shows."
     st.rerun()
 
 
@@ -85,30 +94,42 @@ else:
         if shows.empty:
             st.caption("No upcoming shows found.")
         else:
-            listed = set()
-            if can_save:
+            # Going = Got Tickets on My Shows (setlist.fm upcoming shows + bought watchlist shows)
+            going, wanted = set(), set()
+            up = load_upcoming_csv()
+            going |= {(_k(a), str(d)) for a, d in zip(up["artist"], up["eventDate"])}
+            if token:
                 try:
                     w = get_watchlist(REPO, token)
-                    listed = {(_k(a), str(d)) for a, d in zip(w["artist"], w["date"])}
+                    t = ticket_rows(w)
+                    going |= {(_k(a), str(d)) for a, d in zip(t["artist"], t["eventDate"])}
+                    rest = w[~bought(w)]
+                    wanted = {(_k(a), str(d)) for a, d in zip(rest["artist"], rest["date"])}
                 except GitHubStoreError:
                     pass
+
+            def status(r) -> str:
+                keys = {(_k(r["artist"]), r["event_date"]), (_k(r["title"]), r["event_date"])}
+                return "🎟️ Going" if keys & going else ("⭐ Want to See" if keys & wanted else "")
             table = shows.rename(columns={"artist": "Artist", "event_date": "Date", "venue": "Venue",
                                           "link": "Link"})[["Artist", "Date", "Venue", "Link"]]
-            table.insert(0, "On list", [("⭐" if (_k(a), d) in listed else "")
-                                        for a, d in zip(shows["artist"], shows["event_date"])])
+            table.insert(0, "Status", [status(r) for r in shows.to_dict("records")])
             config = {"Link": st.column_config.LinkColumn("Link", display_text="Tickets"),
-                      "On list": st.column_config.TextColumn("On list", width="small")}
+                      "Status": st.column_config.TextColumn("Status", width="small")}
             if can_save:
-                st.caption("Tick shows on the left, then add them to Want to See on My Shows. "
-                           "⭐ = already on your list.")
+                st.caption("Tick shows on the left, then add them to My Shows: Want to See, or Got Tickets "
+                           "if you're going.")
                 pick = st.dataframe(table, hide_index=True, use_container_width=True, column_config=config,
                                     on_select="rerun", selection_mode="multi-row", key="show_pick")
                 rows = [shows.iloc[i].to_dict() for i in pick.selection.rows]
-                if st.button(f"➕ Add {len(rows)} to Want to See" if rows else "➕ Add to Want to See",
-                             disabled=not rows):
+                n = f" {len(rows)}" if rows else ""
+                b1, b2 = st.columns(2)
+                if b1.button(f"⭐ Add{n} to Want to See", disabled=not rows, use_container_width=True):
                     add_to_watchlist(rows)
+                if b2.button(f"🎟️ I'm going: add{n} to Got Tickets", disabled=not rows, use_container_width=True):
+                    add_to_watchlist(rows, going=True)
             else:
-                st.dataframe(table.drop(columns="On list"), hide_index=True, use_container_width=True,
+                st.dataframe(table, hide_index=True, use_container_width=True,
                              column_config=config)
 
 # ---------- tracked artists ----------
