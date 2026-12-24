@@ -241,3 +241,16 @@ def test_hidden_show_leaves_list_but_is_never_new_again():
     assert len(prune(found, later, ["U2"])) == 3
     back = unhide_shows(found, ["sg:1"])
     assert list(upcoming_shows(back, "2026-12-24")["key"]) == ["sg:1"]
+
+
+def test_old_year_headlines_are_skipped():
+    from datetime import datetime, timezone
+    from analytics.alerts import news_finds, stale_year
+    now = datetime(2026, 12, 24, tzinfo=timezone.utc)
+    assert stale_year("Grace Potter announces 2025 North American Tour – ABC22 & FOX44", 2026)
+    assert not stale_year("Toy Factory Project Sets Spring 2027 Tour Dates", 2026)
+    assert not stale_year("U2 announce 2026-2027 tour", 2026)
+    assert not stale_year("Grace Potter announces tour", 2026)
+    items = [{"title": "Grace Potter announces 2025 North American Tour – ABC22 & FOX44", "link": "x",
+              "source": "ABC22", "published": now}]
+    assert news_finds("Grace Potter", items, now) == []

@@ -224,6 +224,15 @@ def headline_kind(artist: str, title: str, presale_only: bool = False, exclude: 
     return TOUR
 
 
+YEAR_RE = re.compile(r"\b(20\d\d)\b")
+
+
+def stale_year(title: str, year: int) -> bool:
+    """True when the headline names only past years (e.g. an old "2025 tour" story Google resurfaces)."""
+    years = [int(y) for y in YEAR_RE.findall(title)]
+    return bool(years) and max(years) < year
+
+
 def news_finds(artist: str, items: list, now: datetime, presale_only: bool = False,
                override: str = "", aliases=()) -> list:
     """Found rows for the headlines that count, newest first, one per headline."""
@@ -233,6 +242,8 @@ def news_finds(artist: str, items: list, now: datetime, presale_only: bool = Fal
         if it["published"] and it["published"] < cutoff:
             continue
         kind = headline_kind(artist, it["title"], presale_only, exclusions(override), aliases)
+        if stale_year(it["title"], now.year):
+            kind = None
         k = f"news:{_key(artist)}:{_key(it['title'])[:80]}"
         if not kind or k in seen:
             continue
