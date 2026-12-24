@@ -67,7 +67,9 @@ if can_save:
                "save. **news_query** is optional: a tighter search for names that are everyday words "
                "(like `\"Goose\" band`). **news**: blank = all ticket news, presale = only presale and signup "
                "news, off = SeatGeek only (for names like Boston). **group** is just a label "
-               "(top Spotify artists or Songkick follows).")
+               "(top Spotify artists or Songkick follows). **aliases**: other names the act is billed as, "
+               "separated by `;` (like `Nathaniel Rateliff` for Nathaniel Rateliff & The Night Sweats). "
+               "\"The\", \"Band\" and & vs and are already handled.")
     edited = st.data_editor(
         artists, num_rows="dynamic", use_container_width=True, hide_index=True, key="alerts_editor",
         column_config={
@@ -75,6 +77,7 @@ if can_save:
             "news_query": st.column_config.TextColumn("news_query"),
             "news": st.column_config.SelectboxColumn("news", options=["", NEWS_PRESALE, NEWS_OFF]),
             "group": st.column_config.SelectboxColumn("group", options=[TOP, "songkick"], default="songkick"),
+            "aliases": st.column_config.TextColumn("aliases"),
         })
     edited = edited.fillna("")
     if st.button("💾 Save artists", disabled=edited.equals(artists)):

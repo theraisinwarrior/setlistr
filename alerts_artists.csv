@@ -1,172 +1,171 @@
-artist,news_query,news,group
-Harry Styles,,presale,top
-Taylor Swift,,presale,top
-Mt. Joy,"(""Mt. Joy"" OR ""Mt Joy"")",,top
-Jalen Ngonda,,,top
-Sabrina Carpenter,,presale,top
-The Backseat Lovers,,,top
-The Dip,"""The Dip"" band",,top
-The Strokes,,,top
-Caamp,,,top
-Masayoshi Takanaka,,,top
-Vampire Weekend,,,top
-LCD Soundsystem,,,top
-Angine de Poitrine,,,top
-Lake Street Dive,,,top
-Goose,"""Goose"" band -""Silly Goose""",,top
-Bella Kay,"""Bella Kay"" singer",,top
-Del Water Gap,,,top
-Michigander,"""Michigander"" band",,top
-Sir Woman,,,top
-Chris Stapleton,,,top
-HONNE,,,top
-Bright Eyes,,,top
-Bruce Springsteen,,,top
-Noah Kahan,,,top
-Coldplay,,,top
-U2,,,top
-Queens of the Stone Age,,,top
-Foo Fighters,,,top
-A Tribe Called Quest,,,songkick
-Adele,,presale,songkick
-Against Me!,,,songkick
-Al Green,,,songkick
-Alabama Shakes,,,songkick
-America,,off,songkick
-Arctic Monkeys,,,songkick
-Atlanta Rhythm Section,,,songkick
-Atta Boy,,off,songkick
-The Avett Brothers,,,songkick
-The Band,,off,songkick
-The Beach Boys,,,songkick
-Beach House,,,songkick
-Billy Joel,,,songkick
-The Black Keys,,,songkick
-Black Pumas,,,songkick
-Bloc Party,,,songkick
-Bob Dylan,,,songkick
-Bob Seger,,,songkick
-Bombay Bicycle Club,,,songkick
-Bon Iver,,,songkick
-BØRNS,,,songkick
-Boston,,off,songkick
-boygenius,,,songkick
-Breakfield,,,songkick
-Briston Maroney,,,songkick
-Brittany Howard,,,songkick
-The Brook & The Bluff,,,songkick
-Bros,,off,songkick
-Cayucas,,,songkick
-Champagne Lane,,,songkick
-Chappell Roan,,presale,songkick
-CHVRCHES,,,songkick
-"Crosby, Stills & Nash",,,songkick
-The Cure,,,songkick
-Dan Auerbach,,,songkick
-Death Cab for Cutie,,,songkick
-Don Henley,,,songkick
-Dua Lipa,,presale,songkick
-Eagles,,off,songkick
-eliza mclamb,,,songkick
-Elton John,,,songkick
-Eyes on the Shore,,,songkick
-Father John Misty,,,songkick
-Fleet Foxes,,,songkick
-Fleetwood Mac,,,songkick
-flipturn,,,songkick
-Florence + The Machine,,,songkick
-Frank Ocean,,,songkick
-Future Islands,,,songkick
-Gary Clark Jr.,,,songkick
-Gibbz,,,songkick
-Grace Potter,,,songkick
-Greta Van Fleet,,,songkick
-Greyhounds,,off,songkick
-HAIM,,,songkick
-The Happy Fits,,,songkick
-Heartless Bastards,,,songkick
-Hozier,,,songkick
-Interpol,,off,songkick
-Ivan & Alyosha,,,songkick
-Jessie Ware,,,songkick
-Jimmy Buffett,,,songkick
-John Mayer,,,songkick
-Johnny Osbourne,,,songkick
-JOSEPH,,off,songkick
-Júníus Meyvant,,,songkick
-KALEO,,,songkick
-Kings of Leon,,,songkick
-Knox Hamilton,,,songkick
-Lady Gaga,,presale,songkick
-Lana Del Rey,,presale,songkick
-Lawrence,,off,songkick
-Lee Fields & The Expressions,,,songkick
-Leon Bridges,,,songkick
-Linkin Park,,,songkick
-Liz Cooper,,,songkick
-Lord Huron,,,songkick
-Lorde,,,songkick
-Lucius,,off,songkick
-Lynyrd Skynyrd,,,songkick
-Maggie Rogers,,,songkick
-The Main Squeeze,,,songkick
-Marcus King,,,songkick
-The Marcus King Band,,,songkick
-Melt,,off,songkick
-Michael Kiwanuka,,,songkick
-Motel Radio,,,songkick
-Mumford & Sons,,,songkick
-My Morning Jacket,,,songkick
-Nathaniel Rateliff & The Night Sweats,,,songkick
-Neil Young,,,songkick
-Oketo,,,songkick
-OLIVIA DEAN,,,songkick
-Olivia Rodrigo,,presale,songkick
-Ona,,off,songkick
-Passion Pit,,,songkick
-Paul McCartney,,,songkick
-Paul Simon,,,songkick
-Peter Cat Recording Co.,,,songkick
-Phoebe Bridgers,,,songkick
-Private Island,,off,songkick
-Queen,,off,songkick
-Radio Moscow,,,songkick
-Rainbow Kitten Surprise,,,songkick
-Raveena,,,songkick
-Ray LaMontagne,,,songkick
-Red Hot Chili Peppers,,,songkick
-The Revivalists,,,songkick
-Rod Stewart,,,songkick
-The Rolling Stones,,,songkick
-Royel Otis,,,songkick
-Saint Motel,,,songkick
-Santana,,,songkick
-Scoundrels,,off,songkick
-Shakey Graves,,,songkick
-Sly and the Family Stone,,,songkick
-Spoon,,off,songkick
-St. Lucia,,off,songkick
-St. Paul and The Broken Bones,,,songkick
-State Radio,,,songkick
-Steely Dan,,,songkick
-Stephen Day,,off,songkick
-Steve Miller Band,,,songkick
-Stevie Nicks,,,songkick
-Tame Impala,,,songkick
-Tears For Fears,,,songkick
-Tedeschi Trucks Band,,,songkick
-The Teskey Brothers,,,songkick
-Third Eye Blind,,,songkick
-Tom Petty And The Heartbreakers,,,songkick
-The Tragically Hip,,,songkick
-usr/friendly,,,songkick
-Valley Queen,,,songkick
-Van Morrison,,,songkick
-Vulfmon,,,songkick
-Vulfpeck,,,songkick
-Weezer,,,songkick
-Whitney,,off,songkick
-The Who,,off,songkick
-Wilderado,,,songkick
-You Won't,,off,songkick
-Young the Giant,,,songkick
+artist,news_query,news,group,aliases
+Harry Styles,,presale,top,
+Taylor Swift,,presale,top,
+Mt. Joy,"(""Mt. Joy"" OR ""Mt Joy"")",,top,
+Jalen Ngonda,,,top,
+Sabrina Carpenter,,presale,top,
+The Backseat Lovers,,,top,
+The Dip,"""The Dip"" band",,top,
+The Strokes,,,top,
+Caamp,,,top,
+Masayoshi Takanaka,,,top,
+Vampire Weekend,,,top,
+LCD Soundsystem,,,top,
+Angine de Poitrine,,,top,
+Lake Street Dive,,,top,
+Goose,"""Goose"" band -""Silly Goose""",,top,
+Bella Kay,"""Bella Kay"" singer",,top,
+Del Water Gap,,,top,
+Michigander,"""Michigander"" band",,top,
+Sir Woman,,,top,
+Chris Stapleton,,,top,
+HONNE,,,top,
+Bright Eyes,,,top,
+Bruce Springsteen,,,top,
+Noah Kahan,,,top,
+Coldplay,,,top,
+U2,,,top,
+Queens of the Stone Age,,,top,
+Foo Fighters,,,top,
+A Tribe Called Quest,,,songkick,
+Adele,,presale,songkick,
+Against Me!,,,songkick,
+Al Green,,,songkick,
+Alabama Shakes,,,songkick,
+America,,off,songkick,
+Arctic Monkeys,,,songkick,
+Atlanta Rhythm Section,,,songkick,
+Atta Boy,,off,songkick,
+The Avett Brothers,,,songkick,
+The Band,,off,songkick,
+The Beach Boys,,,songkick,
+Beach House,,,songkick,
+Billy Joel,,,songkick,
+The Black Keys,,,songkick,
+Black Pumas,,,songkick,
+Bloc Party,,,songkick,
+Bob Dylan,,,songkick,
+Bob Seger,,,songkick,Bob Seger & The Silver Bullet Band
+Bombay Bicycle Club,,,songkick,
+Bon Iver,,,songkick,
+BØRNS,,,songkick,
+Boston,,off,songkick,
+boygenius,,,songkick,
+Breakfield,,,songkick,
+Briston Maroney,,,songkick,
+Brittany Howard,,,songkick,
+The Brook & The Bluff,,,songkick,
+Bros,,off,songkick,
+Cayucas,,,songkick,
+Champagne Lane,,,songkick,
+Chappell Roan,,presale,songkick,
+CHVRCHES,,,songkick,
+"Crosby, Stills & Nash",,,songkick,"Crosby, Stills, Nash & Young"
+The Cure,,,songkick,
+Dan Auerbach,,,songkick,
+Death Cab for Cutie,,,songkick,
+Don Henley,,,songkick,
+Dua Lipa,,presale,songkick,
+Eagles,,off,songkick,
+eliza mclamb,,,songkick,
+Elton John,,,songkick,
+Eyes on the Shore,,,songkick,
+Father John Misty,,,songkick,
+Fleet Foxes,,,songkick,
+Fleetwood Mac,,,songkick,
+flipturn,,,songkick,
+Florence + The Machine,,,songkick,
+Frank Ocean,,,songkick,
+Future Islands,,,songkick,
+Gary Clark Jr.,,,songkick,
+Gibbz,,,songkick,
+Grace Potter,,,songkick,Grace Potter and the Nocturnals
+Greta Van Fleet,,,songkick,
+Greyhounds,,off,songkick,
+HAIM,,,songkick,
+The Happy Fits,,,songkick,
+Heartless Bastards,,,songkick,
+Hozier,,,songkick,
+Interpol,,off,songkick,
+Ivan & Alyosha,,,songkick,
+Jessie Ware,,,songkick,
+Jimmy Buffett,,,songkick,
+John Mayer,,,songkick,
+Johnny Osbourne,,,songkick,
+JOSEPH,,off,songkick,
+Júníus Meyvant,,,songkick,
+KALEO,,,songkick,
+Kings of Leon,,,songkick,
+Knox Hamilton,,,songkick,
+Lady Gaga,,presale,songkick,
+Lana Del Rey,,presale,songkick,
+Lawrence,,off,songkick,
+Lee Fields & The Expressions,,,songkick,Lee Fields
+Leon Bridges,,,songkick,
+Linkin Park,,,songkick,
+Liz Cooper,,,songkick,
+Lord Huron,,,songkick,
+Lorde,,,songkick,
+Lucius,,off,songkick,
+Lynyrd Skynyrd,,,songkick,
+Maggie Rogers,,,songkick,
+The Main Squeeze,,,songkick,
+Marcus King,,,songkick,Marcus King Band
+Melt,,off,songkick,
+Michael Kiwanuka,,,songkick,
+Motel Radio,,,songkick,
+Mumford & Sons,,,songkick,
+My Morning Jacket,,,songkick,
+Nathaniel Rateliff & The Night Sweats,,,songkick,Nathaniel Rateliff
+Neil Young,,,songkick,
+Oketo,,,songkick,
+OLIVIA DEAN,,,songkick,
+Olivia Rodrigo,,presale,songkick,
+Ona,,off,songkick,
+Passion Pit,,,songkick,
+Paul McCartney,,,songkick,
+Paul Simon,,,songkick,
+Peter Cat Recording Co.,,,songkick,
+Phoebe Bridgers,,,songkick,
+Private Island,,off,songkick,
+Queen,,off,songkick,Queen + Adam Lambert
+Radio Moscow,,,songkick,
+Rainbow Kitten Surprise,,,songkick,
+Raveena,,,songkick,
+Ray LaMontagne,,,songkick,
+Red Hot Chili Peppers,,,songkick,
+The Revivalists,,,songkick,
+Rod Stewart,,,songkick,
+The Rolling Stones,,,songkick,
+Royel Otis,,,songkick,
+Saint Motel,,,songkick,
+Santana,,,songkick,Carlos Santana
+Scoundrels,,off,songkick,
+Shakey Graves,,,songkick,
+Sly and the Family Stone,,,songkick,
+Spoon,,off,songkick,
+St. Lucia,,off,songkick,
+St. Paul and The Broken Bones,,,songkick,
+State Radio,,,songkick,
+Steely Dan,,,songkick,
+Stephen Day,,off,songkick,
+Steve Miller Band,,,songkick,
+Stevie Nicks,,,songkick,
+Tame Impala,,,songkick,
+Tears For Fears,,,songkick,
+Tedeschi Trucks Band,,,songkick,
+The Teskey Brothers,,,songkick,
+Third Eye Blind,,,songkick,
+Tom Petty And The Heartbreakers,,,songkick,Tom Petty
+The Tragically Hip,,,songkick,
+usr/friendly,,,songkick,
+Valley Queen,,,songkick,
+Van Morrison,,,songkick,
+Vulfmon,,,songkick,
+Vulfpeck,,,songkick,
+Weezer,,,songkick,
+Whitney,,off,songkick,
+The Who,,off,songkick,
+Wilderado,,,songkick,
+You Won't,,off,songkick,
+Young the Giant,,,songkick,
