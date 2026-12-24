@@ -9,6 +9,8 @@ Files in the repo:
   are mostly resale and price stories); news = "off" skips Google News (names like Boston or
   Queen that headlines use for other things) and relies on SeatGeek. group = "top" (top Spotify
   artists) or "songkick" (Alex's other Songkick follows) is just a label; all are checked each run.
+  aliases: other billing names, separated by ";" (e.g. "Nathaniel Rateliff" for Nathaniel Rateliff &
+  The Night Sweats). Matching also ignores a leading "The", a trailing "Band", and & vs and.
 - alerts_found.csv: everything the Action has found, so it never emails the same thing twice.
   kind "checked" rows mark that an artist's first check is done (its first finds aren't emailed).
 """
@@ -21,7 +23,7 @@ from urllib.parse import quote_plus
 
 import pandas as pd
 
-ARTIST_FIELDS = ["artist", "news_query", "news", "group"]
+ARTIST_FIELDS = ["artist", "news_query", "news", "group", "aliases"]
 NEWS_PRESALE, NEWS_OFF, TOP = "presale", "off", "top"
 FOUND_FIELDS = ["found_at", "artist", "kind", "title", "link", "source", "event_date", "venue", "key"]
 
@@ -65,8 +67,23 @@ CITY_RE = re.compile(r"\btickets (on sale|for)\b", re.I)
 
 
 def _norm(text) -> str:
-    """Lowercase words separated by single spaces: 'Mt. Joy' -> 'mt joy'."""
-    return " ".join(re.sub(r"[^0-9a-z]+", " ", str(text).lower()).split())
+    """Lowercase words separated by single spaces: 'Mt. Joy' -> 'mt joy', '&' and '+' -> 'and'."""
+    text = re.sub(r"\s*[&+]\s*", " and ", str(text).lower())
+    return " ".join(re.sub(r"[^0-9a-z]+", " ", text).split())
+
+
+def act_key(name) -> str:
+    """Billing-name key: 'The Marcus King Band' and 'Marcus King' both -> 'marcusking'."""
+    n = _norm(name)
+    if n.startswith("the ") and len(n) > 8:
+        n = n[4:]
+    if n.endswith(" band"):
+        n = n[:-5]
+    return n.replace(" ", "")
+
+
+def split_aliases(value) -> list:
+    return [a.strip() for a in str(value or "").split(";") if a.strip()]
 
 
 def _key(text) -> str:
@@ -118,8 +135,10 @@ def found_to_csv(df: pd.DataFrame) -> str:
 
 # ---------- Google News ----------
 
-def news_query(artist: str, override: str = "", presale_only: bool = False) -> str:
-    name = override.strip() or f'"{artist.strip()}"'
+def news_query(artist: str, override: str = "", presale_only: bool = False, aliases=()) -> str:
+    spellings = [artist.strip()] + [a for a in aliases if a]
+    name = override.strip() or (f'"{spellings[0]}"' if len(spellings) == 1
+                                else "(" + " OR ".join(f'"{s}"' for s in spellings) + ")")
     terms = ('presale OR "pre-sale" OR "verified fan" OR "sign up" OR registration'
              if presale_only else TICKET_TERMS)
     return f"{name} ({terms}) when:{NEWS_DAYS}d"
@@ -167,14 +186,15 @@ def exclusions(override: str) -> list:
     return [_norm(x) for x in re.findall(r'-"([^"]+)"', override or "")]
 
 
-def headline_kind(artist: str, title: str, presale_only: bool = False, exclude: list = ()):
+def headline_kind(artist: str, title: str, presale_only: bool = False, exclude: list = (),
+                  aliases=()):
     """PRESALE, TOUR, or None.
 
     The headline must name the artist. Presale/signup words win. Otherwise it must be tour or
     ticket news where the artist comes before the first tour word (so "X announce tour with
     Artist" doesn't count), not resale/price/review noise, and not only about far-away places."""
     t = f" {_norm(title)} "
-    names = _names(artist)
+    names = _names(artist) + [n for a in aliases for n in _names(a)]
     if not any(f" {n} " in t for n in names) or any(f" {x} " in t for x in exclude):
         return None
     if PRESALE_RE.search(title):
@@ -203,14 +223,14 @@ def headline_kind(artist: str, title: str, presale_only: bool = False, exclude: 
 
 
 def news_finds(artist: str, items: list, now: datetime, presale_only: bool = False,
-               override: str = "") -> list:
+               override: str = "", aliases=()) -> list:
     """Found rows for the headlines that count, newest first, one per headline."""
     cutoff = now - timedelta(days=NEWS_DAYS + 1)
     rows, seen = [], set()
     for it in sorted(items, key=lambda i: i["published"] or now, reverse=True):
         if it["published"] and it["published"] < cutoff:
             continue
-        kind = headline_kind(artist, it["title"], presale_only, exclusions(override))
+        kind = headline_kind(artist, it["title"], presale_only, exclusions(override), aliases)
         k = f"news:{_key(artist)}:{_key(it['title'])[:80]}"
         if not kind or k in seen:
             continue
@@ -222,11 +242,11 @@ def news_finds(artist: str, items: list, now: datetime, presale_only: bool = Fal
 
 # ---------- SeatGeek ----------
 
-def show_finds(artist: str, events: list) -> list:
+def show_finds(artist: str, events: list, aliases=()) -> list:
     """Found rows for SeatGeek events where this exact act performs (not cancelled)."""
-    want, rows = _key(artist), []
+    want, rows = {act_key(n) for n in [artist, *aliases]}, []
     for ev in events or []:
-        if not any(_key(p.get("name", "")) == want for p in ev.get("performers") or []):
+        if not any(act_key(p.get("name", "")) in want for p in ev.get("performers") or []):
             continue
         if any(w in str(ev.get("status") or "").lower() for w in ("cancel", "postpone")):
             continue

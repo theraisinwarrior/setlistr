@@ -26,7 +26,7 @@ import pandas as pd  # noqa: E402
 
 from analytics.alerts import (build_email, found_to_csv, recent_finds, mark_checked, new_finds, news_finds,  # noqa: E402
                               news_query, now_utc, parse_artists, parse_found, parse_news_feed,
-                              prune, show_finds, news_mode, NEWS_OFF, NEWS_PRESALE)
+                              prune, show_finds, news_mode, split_aliases, NEWS_OFF, NEWS_PRESALE)
 from services.alert_sources import AlertSourceError, fetch_nearby_events, fetch_news_feed  # noqa: E402
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -81,13 +81,13 @@ def main() -> int:
     rows = list(artists.itertuples())
     print(f"Checking {len(rows)} artists.")
     for row in rows:
-        artist, mode = row.artist, news_mode(row.news)
+        artist, mode, aliases = row.artist, news_mode(row.news), split_aliases(row.aliases)
         presale_only = mode == NEWS_PRESALE
         ok = True
         if mode != NEWS_OFF:
             try:
-                items = parse_news_feed(fetch_news_feed(news_query(artist, row.news_query, presale_only)))
-                hits = news_finds(artist, items, now, presale_only, row.news_query)
+                items = parse_news_feed(fetch_news_feed(news_query(artist, row.news_query, presale_only, aliases)))
+                hits = news_finds(artist, items, now, presale_only, row.news_query, aliases)
                 candidates += hits
                 print(f"{artist}: {len(items)} headlines, {len(hits)} count")
                 for h in hits:
@@ -99,7 +99,11 @@ def main() -> int:
             print(f"{artist}: news off, SeatGeek only")
         if sg_id:
             try:
-                shows = show_finds(artist, fetch_nearby_events(artist, sg_id))
+                events = {}
+                for name in [artist, *aliases]:  # an act can be billed under another name
+                    for ev in fetch_nearby_events(name, sg_id):
+                        events[ev.get("id")] = ev
+                shows = show_finds(artist, list(events.values()), aliases)
                 candidates += shows
                 for s in shows:
                     print(f"    [show] {s['event_date']} {s['venue']}")

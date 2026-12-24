@@ -131,6 +131,7 @@ def test_seeded_artist_list_top_plus_songkick():
     text = (Path(__file__).parent.parent / "alerts_artists.csv").read_text(encoding="utf-8")
     df = parse_artists(text)
     assert (df["group"] == TOP).sum() == 28
+    assert "The Marcus King Band" not in set(df["artist"])
     assert {"U2", "Queens of the Stone Age", "Foo Fighters", "Harry Styles", "Boston"} <= set(df["artist"])
     assert "Goose (USA)" not in set(df["artist"])
     assert df.loc[df["artist"] == "Boston", "news"].item() == "off"
@@ -177,3 +178,21 @@ def test_real_headlines_from_songkick_run():
         assert headline_kind(artist, title) is None, title
     for artist, title in keep:
         assert headline_kind(artist, title) == TOUR, title
+
+
+def test_aliases_and_billing_name_variants_match():
+    from analytics.alerts import act_key, news_query, split_aliases
+    assert act_key("The Marcus King Band") == act_key("Marcus King Band") == act_key("Marcus King")
+    assert act_key("St. Paul & The Broken Bones") == act_key("St. Paul and The Broken Bones")
+    assert act_key("Florence + The Machine") == act_key("Florence and the Machine")
+    assert act_key("The Band") != act_key("")  # 'The Band' stays a name
+    assert act_key("Queens of the Stone Age") != act_key("Queen")
+    events = [_event(9, "Nathaniel Rateliff"), _event(8, "Marcus King Band")]
+    assert [r["key"] for r in show_finds("Nathaniel Rateliff & The Night Sweats", events,
+                                         split_aliases("Nathaniel Rateliff"))] == ["sg:9"]
+    assert [r["key"] for r in show_finds("Marcus King", events)] == ["sg:8"]
+    assert headline_kind("Nathaniel Rateliff & The Night Sweats", "Nathaniel Rateliff announces 2027 solo tour",
+                         aliases=["Nathaniel Rateliff"]) == TOUR
+    assert headline_kind("Mumford & Sons", "Mumford and Sons announce 2027 tour") == TOUR
+    assert news_query("Nathaniel Rateliff & The Night Sweats", aliases=["Nathaniel Rateliff"]).startswith(
+        '("Nathaniel Rateliff & The Night Sweats" OR "Nathaniel Rateliff") (')
