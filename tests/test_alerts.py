@@ -254,3 +254,19 @@ def test_old_year_headlines_are_skipped():
     items = [{"title": "Grace Potter announces 2025 North American Tour – ABC22 & FOX44", "link": "x",
               "source": "ABC22", "published": now}]
     assert news_finds("Grace Potter", items, now) == []
+
+
+def test_christmas_2026_noise_is_skipped():
+    from analytics.alerts import headline_kind as h
+    assert h("The Cure", "The Cure Announces Rock En Seine Live Concert Film") is None
+    assert h("Elton John", "England: Elton John, baby Geoffrey Boycott and Mike Gatting's alarm clock - "
+             "Christmas on tour") is None
+    assert h("Kings of Leon", "Kings of Leon Seattle tickets available for September 2027 arena show") is None
+    assert h("Leon Bridges", "Leon Bridges Seattle tickets available for August 2027 arena concert") is None
+    assert h("Third Eye Blind", "Shaq, Third Eye Blind Headline Arizona Hoops' New Wildcats Live Perks Series") is None
+    assert h("Third Eye Blind", "Shaq and Third Eye Blind to headline new Arizona men's basketball event series") is None
+    # the real ones from that email still count
+    assert h("Leon Bridges", "Leon Bridges New York tickets on sale at Madison Square Garden") == "tour"
+    assert h("Lynyrd Skynyrd", "Lynyrd Skynyrd and Foreigner Confirm Co-Headline 2027 \u201cDouble Trouble "
+             "Double Vision Tour\u201d") == "tour"
+    assert h("Third Eye Blind", "311, Third Eye Blind Set Summer Gods Tour") == "tour"
