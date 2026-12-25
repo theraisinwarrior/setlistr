@@ -38,6 +38,10 @@ jobs:
     timeout-minutes: 25
     steps:
       - uses: actions/checkout@v4
+        with:
+          # Latest main, not the commit the run was queued on: a run that waited behind another
+          # must see that run's saved finds, or it emails them again.
+          ref: ${{ github.event_name != 'pull_request' && 'main' || '' }}
 
       - uses: actions/setup-python@v5
         with:
@@ -69,10 +73,19 @@ jobs:
           fi
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add alerts_found.csv
-          git commit -m "Alerts: record new finds"
-          # The app may have saved alerts_artists.csv meanwhile; replay on top and retry once.
-          git pull --rebase origin main && git push || (sleep 5 && git pull --rebase origin main && git push)
+          cp alerts_found.csv /tmp/ours.csv
+          # Someone may have saved meanwhile (the app hides a show, or another run): start from the
+          # latest main and add our rows to its alerts_found.csv instead of rebasing (no conflicts).
+          for try in 1 2 3; do
+            git fetch -q origin main && git reset -q --hard origin/main
+            python scripts/merge_found.py alerts_found.csv /tmp/ours.csv
+            if git diff --quiet -- alerts_found.csv; then echo "Nothing new to save."; exit 0; fi
+            git add alerts_found.csv
+            git commit -q -m "Alerts: record new finds"
+            git push origin HEAD:main && exit 0
+            sleep 5
+          done
+          exit 1
 
       # GitHub turns off scheduled workflows in a repo with no commits for 60 days.
       - name: Keep this schedule switched on

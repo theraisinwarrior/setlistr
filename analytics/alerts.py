@@ -312,6 +312,15 @@ def mark_checked(artists: list, found: pd.DataFrame, now: datetime) -> list:
             for a in artists if _key(a) not in done]
 
 
+def merge_found(latest: pd.DataFrame, ours: pd.DataFrame) -> pd.DataFrame:
+    """latest plus the rows of ours whose key latest doesn't have (for saving after someone else did)."""
+    if ours is None or ours.empty:
+        return latest
+    have = set(latest["key"]) if latest is not None and not latest.empty else set()
+    new = ours[~ours["key"].isin(have)]
+    return pd.concat([latest, new], ignore_index=True)
+
+
 def prune(found: pd.DataFrame, now: datetime, artists: list = None) -> pd.DataFrame:
     """Drop finds older than KEEP_DAYS, except shows that haven't happened yet. 'checked' rows stay while the artist is still tracked."""
     if found is None or found.empty:
