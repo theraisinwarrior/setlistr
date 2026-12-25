@@ -270,3 +270,13 @@ def test_christmas_2026_noise_is_skipped():
     assert h("Lynyrd Skynyrd", "Lynyrd Skynyrd and Foreigner Confirm Co-Headline 2027 \u201cDouble Trouble "
              "Double Vision Tour\u201d") == "tour"
     assert h("Third Eye Blind", "311, Third Eye Blind Set Summer Gods Tour") == "tour"
+
+
+def test_merge_found_adds_only_new_keys():
+    import pandas as pd
+    from analytics.alerts import FOUND_FIELDS, merge_found
+    row = lambda k, kind="show": {f: "" for f in FOUND_FIELDS} | {"key": k, "kind": kind, "artist": "U2"}
+    latest = pd.DataFrame([row("sg:1"), row("hidden:sg:1", "hidden"), row("news:a", "tour")], columns=FOUND_FIELDS)
+    ours = pd.DataFrame([row("sg:1"), row("news:b", "tour")], columns=FOUND_FIELDS)
+    out = merge_found(latest, ours)
+    assert list(out["key"]) == ["sg:1", "hidden:sg:1", "news:a", "news:b"]
