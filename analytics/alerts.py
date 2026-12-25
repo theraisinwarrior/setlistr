@@ -228,10 +228,31 @@ def headline_kind(artist: str, title: str, presale_only: bool = False, exclude: 
 YEAR_RE = re.compile(r"\b(20\d\d)\b")
 
 
-def stale_year(title: str, year: int) -> bool:
-    """True when the headline names only past years (e.g. an old "2025 tour" story Google resurfaces)."""
+MONTHS = {m: i for i, m in enumerate(["january", "february", "march", "april", "may", "june", "july",
+                                      "august", "september", "october", "november", "december"], 1)}
+MONTHS.update({m[:3]: i for m, i in list(MONTHS.items())})
+SEASON_END = {"spring": 5, "summer": 8, "fall": 11, "autumn": 11}  # winter spans the new year: never stale
+WHEN_RE = re.compile(r"\b(" + "|".join(sorted([*MONTHS, *SEASON_END], key=len, reverse=True))
+                     + r")\.?,? (20\d\d)\b|\b(20\d\d) (" + "|".join(SEASON_END) + r")\b", re.I)
+
+
+def stale_year(title: str, year: int, month: int = 12) -> bool:
+    """True when the headline is about the past: it names only past years (an old "2025 tour" story
+    Google resurfaces), or every month/season it dates this year is over ("2026 Summer Tour" in December)."""
     years = [int(y) for y in YEAR_RE.findall(title)]
-    return bool(years) and max(years) < year
+    if not years:
+        return False
+    if max(years) < year:
+        return True
+    if max(years) > year:
+        return False
+    ends = []
+    for m in WHEN_RE.finditer(title):
+        word, y = (m.group(1), m.group(2)) if m.group(1) else (m.group(4), m.group(3))
+        if int(y) == year:
+            word = word.lower()
+            ends.append(SEASON_END.get(word) or MONTHS[word])
+    return bool(ends) and max(ends) < month
 
 
 def news_finds(artist: str, items: list, now: datetime, presale_only: bool = False,
@@ -243,7 +264,7 @@ def news_finds(artist: str, items: list, now: datetime, presale_only: bool = Fal
         if it["published"] and it["published"] < cutoff:
             continue
         kind = headline_kind(artist, it["title"], presale_only, exclusions(override), aliases)
-        if stale_year(it["title"], now.year):
+        if stale_year(it["title"], now.year, now.month):
             kind = None
         k = f"news:{_key(artist)}:{_key(it['title'])[:80]}"
         if not kind or k in seen:

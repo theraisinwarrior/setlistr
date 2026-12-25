@@ -280,3 +280,15 @@ def test_merge_found_adds_only_new_keys():
     ours = pd.DataFrame([row("sg:1"), row("news:b", "tour")], columns=FOUND_FIELDS)
     out = merge_found(latest, ours)
     assert list(out["key"]) == ["sg:1", "hidden:sg:1", "news:a", "news:b"]
+
+
+def test_past_seasons_and_months_are_stale():
+    from analytics.alerts import stale_year as st
+    assert st("Bob Dylan Adds Six East Coast Dates to 2026 Summer Tour", 2026, 12)
+    assert not st("Bob Dylan Adds Six East Coast Dates to 2026 Summer Tour", 2026, 5)
+    assert st("X announces tour starting March 2026", 2026, 12)
+    assert not st("X announces tour starting March 2026", 2026, 2)
+    assert not st("X sets fall 2026 and spring 2027 dates", 2026, 12)
+    assert not st("Lynyrd Skynyrd and Foreigner Confirm Co-Headline 2027 Tour", 2026, 12)
+    assert not st("X announces 2026 tour", 2026, 12)  # no season or month: can't tell
+    assert not st("X winter 2026 tour", 2026, 12)
