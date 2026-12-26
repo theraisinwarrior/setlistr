@@ -1,6 +1,7 @@
 """Predict the Setlist. Runs from saved fixtures only (no network)."""
 import csv
 import json
+from dataclasses import replace
 from datetime import date
 from pathlib import Path
 
@@ -206,3 +207,40 @@ def test_tour_bias_in_backtest_uses_the_earlier_shows_tour():
     # The first show of the new tour is predicted from the old tour (its own tour isn't known yet).
     first = P.backtest(shows, P.DEFAULT, targets=[5], tour_weight=0.0)
     assert first["hits"] == P.backtest(shows, P.DEFAULT, targets=[5])["hits"]
+
+
+# ---------------------------------------------------------------- recent window (Auto)
+
+@pytest.fixture(scope="module")
+def joseph():
+    """Joseph (band from Portland, OR): 8 compact API pages saved 2026-12-25. Sparse history:
+    about 50 full setlists from 2022 to 2026."""
+    data = json.loads((FIX / "joseph_setlists.json").read_text())
+    return P.clean_shows(data["pages"])
+
+
+def test_window_sets_the_recent_column(lcd):
+    rows = P.predict(lcd, replace(P.DEFAULT, window=3))
+    assert rows[0]["last12_n"] == 3
+    assert P.predict(lcd)[0]["last12_n"] == 12
+
+
+def test_auto_window_keeps_12_for_lcd(lcd):
+    r = P.choose_window(lcd, targets=P.backtest_targets(lcd, P.LOOKBACK, 40))
+    assert r["window"] == 12 and r["weights"].window == 12
+    assert r["pick_n"] + r["test_n"] == 40
+
+
+def test_auto_window_picks_3_for_joseph_and_it_holds_up(joseph):
+    targets = P.backtest_targets(joseph, P.LOOKBACK, 40)
+    r = P.choose_window(joseph, targets=targets)
+    assert r["window"] == 3
+    # The pick only used older shows; on the newest ones it still beats the old fixed 12.
+    test, pick = targets[:r["test_n"]], targets[r["test_n"]:]
+    assert min(joseph[t]["date"] for t in test) > max(joseph[t]["date"] for t in pick)
+    assert r["test_rates"][3] > r["test_rates"][12]
+
+
+def test_auto_window_ties_keep_the_first_option():
+    shows = [_show(date.fromordinal(date(2026, 6, 1).toordinal() - i), ["A", "B", "C"]) for i in range(30)]
+    assert P.choose_window(shows)["window"] == P.WINDOW_OPTIONS[0] == 12
