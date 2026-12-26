@@ -14,7 +14,7 @@ Scoring (a "score", not a probability, until calibrate() has enough backtested s
 """
 import re
 from collections import Counter
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from datetime import date, datetime
 from itertools import product
 from statistics import median
@@ -40,6 +40,10 @@ class Weights:
     overall: float = 0.1
     half_life: float = 8.0
     min_streak: int = 0   # 0 = no streak adjustment (the original formula)
+    window: int = RECENT_N  # the "last N shows" the last12 weight looks at
+
+
+WINDOW_OPTIONS = (12, 6, 3)  # what Auto picks from; ties keep the earlier (the tuned 12)
 
 
 ORIGINAL = Weights()
@@ -190,7 +194,8 @@ def _scores(hist: np.ndarray, w: Weights, sw=None) -> np.ndarray:
     sw = np.ones(n) if sw is None else sw
     decay = 0.5 ** (np.arange(n) / w.half_life) * sw
     recent = decay @ hist / decay.sum()
-    last12 = sw[:RECENT_N] @ hist[:RECENT_N] / sw[:RECENT_N].sum()
+    k = w.window
+    last12 = sw[:k] @ hist[:k] / sw[:k].sum()
     overall = sw @ hist / sw.sum()
     total = w.recent + w.last12 + w.overall
     score = (w.recent * recent + w.last12 * last12 + w.overall * overall) / total
@@ -262,7 +267,7 @@ def predict(shows: list, weights: Weights = DEFAULT, lookback: int = LOOKBACK, c
         return []
     ids, names, plays = _matrix(shows)
     score = _scores(plays, weights, tour_weights([s.get("tour", "") for s in shows], tour_weight))
-    l12 = plays[:RECENT_N]
+    l12 = plays[:weights.window]
     streaks = _streaks(plays)
     roles = _roles(shows)
     rows = []
@@ -281,9 +286,9 @@ def predict(shows: list, weights: Weights = DEFAULT, lookback: int = LOOKBACK, c
 
 # ---------------------------------------------------------------- backtest
 
-def _ranked(score, hist) -> np.ndarray:
-    """Column order, best first: score, then last-12 plays, then all plays (same as predict())."""
-    return np.lexsort((-hist.sum(axis=0), -hist[:RECENT_N].sum(axis=0), -score))
+def _ranked(score, hist, window: int = RECENT_N) -> np.ndarray:
+    """Column order, best first: score, then last-N plays, then all plays (same as predict())."""
+    return np.lexsort((-hist.sum(axis=0), -hist[:window].sum(axis=0), -score))
 
 
 def _replay(shows: list, weights: Weights, lookback: int, targets, tour_weight: float = 1.0):
@@ -300,7 +305,7 @@ def _replay(shows: list, weights: Weights, lookback: int, targets, tour_weight: 
         seen = hist.any(axis=0)  # only songs played before the target can be predicted
         hist = hist[:, seen]
         score = _scores(hist, weights, tour_weights(tours[start: start + lookback], tour_weight))
-        order = _ranked(score, hist)
+        order = _ranked(score, hist, weights.window)
         yield t, score[order], plays[t][seen][order], int(plays[t].sum())
 
 
@@ -327,6 +332,30 @@ def backtest(shows: list, weights: Weights = DEFAULT, lookback: int = LOOKBACK, 
         pairs.extend(zip(score.tolist(), played.tolist()))
     hits, n = sum(r["hits"] for r in rows), sum(r["n"] for r in rows)
     return {"shows": rows, "hits": hits, "n": n, "rate": hits / n if n else 0.0, "pairs": pairs}
+
+
+def choose_window(shows: list, weights: Weights = DEFAULT, lookback: int = LOOKBACK, targets=None,
+                  tour_weight: float = 1.0, options=WINDOW_OPTIONS, test_share: float = 0.3) -> dict:
+    """Auto window: pick the "last N shows" window on the older replayed shows, then report
+    how each option did on the newest ones (which the pick never saw).
+
+    Returns {"window", "weights", "pick_rates": {N: rate}, "test_rates": {N: rate},
+    "pick_n", "test_n"}. Ties keep the earlier option.
+    """
+    targets = backtest_targets(shows, lookback) if targets is None else list(targets)
+    cut = int(round(len(targets) * test_share))
+    test, pick = targets[:cut], targets[cut:]
+    pick_rates, test_rates = {}, {}
+    for n in options:
+        w = replace(weights, window=n)
+        pick_rates[n] = backtest(shows, w, lookback, pick, tour_weight)["rate"] if pick else 0.0
+        test_rates[n] = backtest(shows, w, lookback, test, tour_weight)["rate"] if test else 0.0
+    best = options[0]
+    for n in options[1:]:
+        if pick_rates[n] > pick_rates[best] + 1e-9:
+            best = n
+    return {"window": best, "weights": replace(weights, window=best), "pick_rates": pick_rates,
+            "test_rates": test_rates, "pick_n": len(pick), "test_n": len(test)}
 
 
 def weight_grid():

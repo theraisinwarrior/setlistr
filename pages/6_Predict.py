@@ -1,12 +1,13 @@
 """Predict the Setlist: each song's chance of being played at an artist's upcoming show."""
+from dataclasses import replace
 from datetime import date
 
 import pandas as pd
 import spotipy
 import streamlit as st
 
-from analytics.predict import (BASELINE, DEFAULT, LOOKBACK, MIN_CALIBRATION_SHOWS, TOUR_LEAN, backtest,
-                               backtest_targets, calibrate, clean_shows, compare_actual, cover_artists,
+from analytics.predict import (BASELINE, DEFAULT, LOOKBACK, MIN_CALIBRATION_SHOWS, TOUR_LEAN, WINDOW_OPTIONS,
+                               backtest, backtest_targets, calibrate, choose_window, clean_shows, compare_actual, cover_artists,
                                current_tour, expected_song_count, find_show, predict, show_songs)
 from data.store import get_artist_setlist_detail_page
 from services.auth import get_active_token, get_authorize_url, get_setlist_api_key, is_spotify_connected
@@ -79,11 +80,21 @@ mode = st.radio(f"Current tour: {tour} ({tour_n} of {len(used)} shows)" if tour
 tour_weight = TOUR_MODES[mode] if tour else 1.0
 
 targets = backtest_targets(shows, int(lookback), BACKTEST_SHOWS)  # each uses only earlier shows
-bt = backtest(shows, DEFAULT, int(lookback), targets, tour_weight)
+
+# Recent window: how many of the latest shows the "recent" part of the score looks at. Auto picks
+# from WINDOW_OPTIONS on the older replayed shows and is checked on the newest ones.
+WINDOWS = {"Auto": None, **{f"Last {n}": n for n in WINDOW_OPTIONS}}
+win_pick = st.radio("Recent window", list(WINDOWS), horizontal=True, key="pred_window",
+                    help="How many of the latest shows count as \"recent\". Artists who play often "
+                         "(LCD) do best with 12; ones with sparse, spread-out setlists can do better with 3.")
+auto = choose_window(shows, DEFAULT, int(lookback), targets, tour_weight) if WINDOWS[win_pick] is None else None
+W = auto["weights"] if auto else replace(DEFAULT, window=WINDOWS[win_pick])
+
+bt = backtest(shows, W, int(lookback), targets, tour_weight)
 bt_base = backtest(shows, BASELINE, int(lookback), targets)
-bt_all = backtest(shows, DEFAULT, int(lookback), targets) if tour_weight < 1 else None
+bt_all = backtest(shows, W, int(lookback), targets) if tour_weight < 1 else None
 calib = calibrate(bt)
-rows = predict(shows, DEFAULT, int(lookback), calibration=calib, tour_weight=tour_weight)
+rows = predict(shows, W, int(lookback), calibration=calib, tour_weight=tour_weight)
 expected = expected_song_count([s for s in used if s.get("tour", "") == tour] if tour_weight == 0
                                else shows)
 
@@ -99,6 +110,11 @@ if bt["shows"]:
                    f"{bt['hits']} of the {bt['n']} top-N picks were played (N = that night's song count). "
                    f"Ranking by last-12 play rate alone got {bt_base['hits']}."
                    + (f" Counting all tours equally got {bt_all['hits']}." if bt_all else ""))
+if auto and auto["test_n"]:
+    others = ", ".join(f"last {n}: {auto['test_rates'][n]:.0%}" for n in WINDOW_OPTIONS if n != auto["window"])
+    st.caption(f"Auto picked the last {auto['window']} shows using the older {auto['pick_n']} replayed shows. "
+               f"On the newest {auto['test_n']}, which it didn't see, last {auto['window']} got "
+               f"{auto['test_rates'][auto['window']]:.0%} ({others}).")
 if bt_all and bt["shows"]:
     better = bt["hits"] - bt_all["hits"]
     margin = max(2, round(0.01 * bt["n"]))  # smaller gaps are noise
@@ -120,7 +136,7 @@ else:
 table = pd.DataFrame([{
     "#": i + 1, "Song": r["song"],
     value_col: (r["odds"] if calib else r["score"]) * 100,
-    "Last 12": f"{r['last12']}/{r['last12_n']}",
+    f"Last {W.window}": f"{r['last12']}/{r['last12_n']}",
     "All Shows": f"{r['plays']}/{r['shows']}",
     "Trend": r["trend"], "Role": r["role"],
 } for i, r in enumerate(rows)])
