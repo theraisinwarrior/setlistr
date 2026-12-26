@@ -10,6 +10,9 @@ on:
     # Once a day, 8:17 UTC = 3:17 AM Eastern (4:17 AM in summer). GitHub sometimes skips a
     # scheduled run; news is looked back 3 days, so the next day's run catches up.
     - cron: "17 8 * * *"
+    # cron-job.org also starts it at 3:17 AM ET (workflow_dispatch), on time. GitHub's own schedule
+    # often fires hours late, so a scheduled run skips itself when a dispatched check already ran
+    # in the last 20 hours: it is only a backup for days cron-job.org doesn't fire.
   workflow_dispatch:
     inputs:
       test_email:
@@ -37,20 +40,35 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 25
     steps:
+      - name: Skip if today's check already ran
+        id: gate
+        if: github.event_name == 'schedule'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          since=$(date -u -d '20 hours ago' +%Y-%m-%dT%H:%M:%SZ)
+          n=$(gh api "repos/${{ github.repository }}/actions/workflows/concert-alerts.yml/runs?event=workflow_dispatch&status=success&created=>=$since&per_page=5" --jq '.total_count')
+          echo "Dispatched checks since $since: $n"
+          if [ "$n" -gt 0 ]; then echo "skip=true" >> "$GITHUB_OUTPUT"; fi
+
       - uses: actions/checkout@v4
+        if: steps.gate.outputs.skip != 'true'
         with:
           # Latest main, not the commit the run was queued on: a run that waited behind another
           # must see that run's saved finds, or it emails them again.
           ref: ${{ github.event_name != 'pull_request' && 'main' || '' }}
 
       - uses: actions/setup-python@v5
+        if: steps.gate.outputs.skip != 'true'
         with:
           python-version: "3.12"
 
       - name: Install
+        if: steps.gate.outputs.skip != 'true'
         run: pip install requests pandas
 
       - name: Check for alerts
+        if: steps.gate.outputs.skip != 'true'
         env:
           ALERT_EMAIL: ${{ secrets.ALERT_EMAIL }}
           GMAIL_APP_PASSWORD: ${{ secrets.GMAIL_APP_PASSWORD }}
@@ -66,7 +84,7 @@ jobs:
           fi
 
       - name: Save what was found
-        if: github.event_name != 'pull_request'
+        if: github.event_name != 'pull_request' && steps.gate.outputs.skip != 'true'
         run: |
           if git diff --quiet -- alerts_found.csv; then
             echo "Nothing new to save."; exit 0
