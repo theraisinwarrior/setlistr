@@ -14,7 +14,7 @@ import requests
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 from analytics.alerts import act_key, parse_artists, parse_found, split_aliases  # noqa: E402
 
-API = "https://www.jambase.com/jb-api/v1"
+API = "https://api.data.jambase.com/v3"
 MAX_CALLS = 40
 MISSED = ["Raveena", "The Teskey Brothers", "Melt", "JOSEPH"]  # on Songkick, not found on SeatGeek
 METROS = {"New York": "jambase:1"}
@@ -27,12 +27,16 @@ def get(path: str, params: dict) -> dict:
         raise SystemExit(f"Stopped at the {MAX_CALLS}-call cap.")
     calls += 1
     key = os.environ["JAMBASE_API_KEY"]
-    resp = requests.get(f"{API}/{path}", params={**params, "apikey": key},
-                        headers={"Authorization": f"Bearer {key}", "Accept": "application/json"}, timeout=20)
+    resp = requests.get(f"{API}/{path}", params=params, timeout=20,
+                        headers={"Authorization": f"Bearer {key}", "Accept": "application/json",
+                                 "User-Agent": "setlistr-test/1.0"})
     if not resp.ok:
         print(f"  {path} {params} -> HTTP {resp.status_code}: {resp.text[:300]}")
         return {}
-    return resp.json()
+    data = resp.json()
+    if calls == 1:
+        print(f"  [response keys] {sorted(data.keys())}")
+    return data
 
 
 def line(ev: dict) -> str:
