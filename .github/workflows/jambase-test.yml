@@ -1,0 +1,24 @@
+# One-off test of JamBase as a second show source (manual only; prints results, changes nothing).
+# Needs the JAMBASE_API_KEY Actions secret. Run: Actions -> JamBase test -> Run workflow.
+name: JamBase test
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install requests pandas
+      - name: Ask JamBase
+        env:
+          JAMBASE_API_KEY: ${{ secrets.JAMBASE_API_KEY }}
+        run: python -u scripts/jambase_test.py
