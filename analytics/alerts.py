@@ -12,6 +12,7 @@ Files in the repo:
   aliases: other billing names, separated by ";" (e.g. "Nathaniel Rateliff" for Nathaniel Rateliff &
   The Night Sweats). Matching also ignores a leading "The", a trailing "Band", and & vs and.
 - alerts_found.csv: everything the Action has found, so it never emails the same thing twice.
+  billing (shows): how the act is billed, e.g. "as Toy Factory Project · headlining" or "opening for X".
   kind "checked" rows mark that an artist's first check is done (its first finds aren't emailed).
   kind "hidden" rows hide a show from the tab (key "hidden:<show key>"). The show's own row stays,
   so the nightly check still knows it and never emails it again.
@@ -27,7 +28,7 @@ import pandas as pd
 
 ARTIST_FIELDS = ["artist", "news_query", "news", "group", "aliases"]
 NEWS_PRESALE, NEWS_OFF, TOP = "presale", "off", "top"
-FOUND_FIELDS = ["found_at", "artist", "kind", "title", "link", "source", "event_date", "venue", "key"]
+FOUND_FIELDS = ["found_at", "artist", "kind", "title", "link", "source", "event_date", "venue", "key", "billing"]
 
 PRESALE, TOUR, SHOW, CHECKED, HIDDEN = "presale", "tour", "show", "checked", "hidden"
 KIND_LABELS = {PRESALE: "Presale / signup", TOUR: "Tour announcement", SHOW: "Show listed near NYC"}
@@ -277,6 +278,36 @@ def news_finds(artist: str, items: list, now: datetime, presale_only: bool = Fal
 
 # ---------- SeatGeek ----------
 
+def billing(artist: str, ev: dict, aliases=()) -> str:
+    """How the tracked act appears on a SeatGeek event: 'as Toy Factory Project · headlining',
+    'opening for Ella Langley', or '' when SeatGeek doesn't say who headlines."""
+    want = {act_key(n) for n in [artist, *aliases]}
+    performers = ev.get("performers") or []
+    mine = next((p for p in performers if act_key(p.get("name", "")) in want), None)
+    if not mine:
+        return ""
+    parts = []
+    if act_key(mine.get("name", "")) != act_key(artist):
+        parts.append(f"as {mine['name']}")
+    head = next((p for p in performers if p.get("primary")), None)
+    if head is mine:
+        parts.append("headlining")
+    elif head and head.get("name"):
+        parts.append(f"opening for {head['name']}")
+    return " · ".join(parts)
+
+
+def fill_billing(found: pd.DataFrame, candidates: list) -> pd.DataFrame:
+    """Add billing to already-found shows that don't have it yet (rows from before it existed)."""
+    if found is None or found.empty:
+        return found
+    by_key = {c["key"]: c.get("billing", "") for c in candidates if c.get("billing")}
+    blank = (found["billing"] == "") & found["key"].isin(by_key)
+    found = found.copy()
+    found.loc[blank, "billing"] = found.loc[blank, "key"].map(by_key)
+    return found
+
+
 def show_finds(artist: str, events: list, aliases=()) -> list:
     """Found rows for SeatGeek events where this exact act performs (not cancelled)."""
     want, rows = {act_key(n) for n in [artist, *aliases]}, []
@@ -292,7 +323,7 @@ def show_finds(artist: str, events: list, aliases=()) -> list:
                      "title": ev.get("title") or ev.get("short_title") or artist,
                      "link": ev.get("url", ""), "source": "SeatGeek", "event_date": day,
                      "venue": f"{venue.get('name', '')}" + (f" ({place})" if place else ""),
-                     "key": f"sg:{ev.get('id')}"})
+                     "key": f"sg:{ev.get('id')}", "billing": billing(artist, ev, aliases)})
     return rows
 
 
@@ -339,6 +370,7 @@ def merge_found(latest: pd.DataFrame, ours: pd.DataFrame) -> pd.DataFrame:
         return latest
     have = set(latest["key"]) if latest is not None and not latest.empty else set()
     new = ours[~ours["key"].isin(have)]
+    latest = fill_billing(latest, ours.to_dict("records"))  # billing this run added to older shows
     return pd.concat([latest, new], ignore_index=True)
 
 
@@ -427,7 +459,8 @@ def show_watch_row(row: dict) -> dict:
 
 def _line(r: dict) -> str:
     if r["kind"] == SHOW:
-        return f"{r['event_date'] or 'Date TBA'} at {r['venue']}"
+        bill = f" ({r['billing']})" if r.get("billing") else ""
+        return f"{r['event_date'] or 'Date TBA'} at {r['venue']}{bill}"
     return f"{r['title']} ({r['source']})" if r["source"] else r["title"]
 
 

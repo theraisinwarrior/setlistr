@@ -131,7 +131,8 @@ else:
                 keys = {(_k(r["artist"]), r["event_date"]), (_k(r["title"]), r["event_date"])}
                 return "🎟️ Going" if keys & going else ("⭐ Want to See" if keys & wanted else "")
             table = shows.rename(columns={"artist": "Artist", "event_date": "Date", "venue": "Venue",
-                                          "link": "Link"})[["Artist", "Date", "Venue", "Link"]]
+                                          "billing": "Billed", "link": "Link"})[
+                ["Artist", "Billed", "Date", "Venue", "Link"]]
             table.insert(0, "Status", [status(r) for r in shows.to_dict("records")])
             config = {"Link": st.column_config.LinkColumn("Link", display_text="Tickets"),
                       "Status": st.column_config.TextColumn("Status", width="small")}
