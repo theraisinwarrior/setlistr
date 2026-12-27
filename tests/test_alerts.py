@@ -292,3 +292,27 @@ def test_past_seasons_and_months_are_stale():
     assert not st("Lynyrd Skynyrd and Foreigner Confirm Co-Headline 2027 Tour", 2026, 12)
     assert not st("X announces 2026 tour", 2026, 12)  # no season or month: can't tell
     assert not st("X winter 2026 tour", 2026, 12)
+
+
+def test_billing_says_who_and_whether_headlining():
+    import pandas as pd
+    from analytics.alerts import FOUND_FIELDS, billing, fill_billing, merge_found, show_finds
+    toy = {"id": 1, "title": "Toy Factory Project", "datetime_local": "2027-04-16T20:00:00",
+           "venue": {"name": "Beacon Theatre", "city": "New York", "state": "NY"},
+           "performers": [{"name": "Toy Factory Project", "primary": True}]}
+    ella = {"id": 2, "title": "Ella Langley with Marcus King and Madeline Edwards",
+            "datetime_local": "2027-04-09T19:00:00", "venue": {"name": "Xfinity Mobile Arena"},
+            "performers": [{"name": "Ella Langley", "primary": True}, {"name": "Marcus King"},
+                           {"name": "Madeline Edwards"}]}
+    own = {**toy, "id": 3, "performers": [{"name": "The Marcus King Band", "primary": True}]}
+    al = ["Marcus King Band", "Toy Factory Project"]
+    assert billing("Marcus King", toy, al) == "as Toy Factory Project · headlining"
+    assert billing("Marcus King", ella, al) == "opening for Ella Langley"
+    assert billing("Marcus King", own, al) == "headlining"  # 'The ... Band' is the same act
+    assert billing("Marcus King", {**ella, "performers": [{"name": "Marcus King"}]}, al) == ""
+    rows = show_finds("Marcus King", [toy, ella], al)
+    assert [r["billing"] for r in rows] == ["as Toy Factory Project · headlining", "opening for Ella Langley"]
+    old = pd.DataFrame([{f: "" for f in FOUND_FIELDS} | {"key": "sg:2", "kind": "show"}], columns=FOUND_FIELDS)
+    assert list(fill_billing(old, rows)["billing"]) == ["opening for Ella Langley"]
+    ours = pd.DataFrame(rows, columns=FOUND_FIELDS).fillna("")
+    assert list(merge_found(old, ours)["billing"]) == ["opening for Ella Langley", "as Toy Factory Project · headlining"]

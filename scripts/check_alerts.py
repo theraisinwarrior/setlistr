@@ -26,7 +26,7 @@ import pandas as pd  # noqa: E402
 
 from analytics.alerts import (build_email, found_to_csv, recent_finds, mark_checked, new_finds, news_finds,  # noqa: E402
                               news_query, now_utc, parse_artists, parse_found, parse_news_feed,
-                              prune, show_finds, news_mode, split_aliases, NEWS_OFF, NEWS_PRESALE)
+                              prune, show_finds, fill_billing, news_mode, split_aliases, NEWS_OFF, NEWS_PRESALE)
 from services.alert_sources import AlertSourceError, fetch_nearby_events, fetch_news_feed  # noqa: E402
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -114,6 +114,7 @@ def main() -> int:
             checked.append(artist)
         time.sleep(1)  # be gentle with both services
 
+    found = fill_billing(found, candidates)
     add, email = new_finds(found, candidates, now)
     # Only artists whose check fully worked get their first-check marker, so a failed first
     # check can't make every old item look new later.
