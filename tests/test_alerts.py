@@ -290,7 +290,9 @@ def test_past_seasons_and_months_are_stale():
     assert not st("X announces tour starting March 2026", 2026, 2)
     assert not st("X sets fall 2026 and spring 2027 dates", 2026, 12)
     assert not st("Lynyrd Skynyrd and Foreigner Confirm Co-Headline 2027 Tour", 2026, 12)
-    assert not st("X announces 2026 tour", 2026, 12)  # no season or month: can't tell
+    assert st("X announces 2026 tour", 2026, 12)  # late in the year: an old story
+    assert not st("X announces 2026 tour", 2026, 6)  # mid-year: can't tell
+    assert not st("X adds December 2026 shows", 2026, 12)
     assert not st("X winter 2026 tour", 2026, 12)
 
 
@@ -316,3 +318,11 @@ def test_billing_says_who_and_whether_headlining():
     assert list(fill_billing(old, rows)["billing"]) == ["opening for Ella Langley"]
     ours = pd.DataFrame(rows, columns=FOUND_FIELDS).fillna("")
     assert list(merge_found(old, ours)["billing"]) == ["opening for Ella Langley", "as Toy Factory Project · headlining"]
+
+
+def test_december_28_noise_is_skipped():
+    from analytics.alerts import headline_kind as h
+    assert h("U2", "Harry Styles and U2 among the big tours coming to Toronto in 2027") is None
+    assert h("U2", "Bono Defends U2\u2019s Premium Ticket Pricing as 2027 Tour Goes on Sale") is None
+    assert h("Bob Dylan", "BOB DYLAN FIRED HER BEFORE THE TOUR EVEN BEGAN(720P_HD)") is None
+    assert h("Alabama Shakes", "Alabama Shakes Tour 2027: All 12 Listed Dates and Venues") == "tour"
