@@ -57,10 +57,10 @@ NOISE_RE = re.compile(r"\b(resales?|resell\w*|cheapest|cheap|prices?|priced|how 
                       r"vivid seats|seatgeek|discount|deals?|last[- ]minute|scalp\w*|lawsuit|sued|"
                       r"scams?|fake|review|setlist|recap|photos?|gallery|playing|give away|giveaway|"
                       r"partners?|revive\w*|still get|tribute|cancel\w*|watch|shows off|tiny desk|"
-                      r"film|documentary|movie|basketball|hoops|football|nba|nfl|cricket|halftime)\b", re.I)
+                      r"film|documentary|movie|pricing|fired|720p|1080p|basketball|hoops|football|nba|nfl|cricket|halftime)\b", re.I)
 # Tour news only about far-away places (kept when it also mentions North America or nearby)
 FAR_RE = re.compile(r"\b(australia\w*|new zealand|uk|u\.k\.|britain|british|europe\w*|ireland|dublin|"
-                    r"england|london|japan\w*|tokyo|asia\w*|latin america\w*|mexico|canc[uú]n|brazil|"
+                    r"england|london|canada|toronto|montreal|vancouver|japan\w*|tokyo|asia\w*|latin america\w*|mexico|canc[uú]n|brazil|"
                     r"sydney|melbourne|athens|paris|berlin|amsterdam|international|scot\w*|glasgow|edinburgh|"
                     r"hyde park|italy|milan|san siro|euros?|germany|spain|france|auckland)\b", re.I)
 NEAR_RE = re.compile(r"\b(north america\w*|u\.?s\.?|united states|american|new york|nyc|brooklyn|"
@@ -247,6 +247,10 @@ def stale_year(title: str, year: int, month: int = 12) -> bool:
         return True
     if max(years) > year:
         return False
+    # In Nov/Dec, "announces 2026 tour" with no later year is an old story resurfacing
+    # (unless it's about this winter / December / New Year's)
+    if month >= 11 and not re.search(r"\b(winter|december|dec|new year'?s?|nye|holiday)\b", title, re.I):
+        return True
     ends = []
     for m in WHEN_RE.finditer(title):
         word, y = (m.group(1), m.group(2)) if m.group(1) else (m.group(4), m.group(3))
