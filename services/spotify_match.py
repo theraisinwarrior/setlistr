@@ -50,7 +50,48 @@ def is_reasonable_match(requested_title, matched_title):
 
 def _format_match(item):
     artist_names = ", ".join(a["name"] for a in item.get("artists", []))
-    return f"{item.get('name')} by {artist_names}"
+    tag = " (Explicit)" if item.get("explicit") else ""
+    return f"{item.get('name')} by {artist_names}{tag}"
+
+
+# Words in a Spotify track name that mean a different recording, so an explicit track with
+# one of these isn't a stand-in for a plain studio match (or the other way round).
+# "Clean", "Radio Edit", "Remastered" etc. are left out on purpose: those are the same song.
+VERSION_WORDS = {
+    'live', 'remix', 'mix', 'acoustic', 'demo', 'instrumental', 'unplugged', 'session',
+    'sessions', 'version', 'karaoke', 'sped', 'slowed', 'reprise', 'extended', 'rehearsal',
+    'orchestral', 'stripped', 'piano', 'interlude',
+}
+
+
+def _base_title(name):
+    """Track name without " - Remastered 2011"-style suffixes or (feat. ...)-style brackets."""
+    name = re.sub(r'[\(\[].*?[\)\]]', '', name or '')
+    return _clean(name.split(' - ')[0])
+
+
+# "Clean Version", "Album Version" etc. name the same recording, so they don't count as "version".
+SAME_SONG_VERSION = re.compile(r'\b(clean|explicit|album|radio|lp|single|original|dirty)\s+version\b')
+
+
+def _version_words(name):
+    name = SAME_SONG_VERSION.sub('', (name or '').lower())
+    return set(re.findall(r'[a-z]+', name)) & VERSION_WORDS
+
+
+def is_explicit_twin(track, candidate):
+    """True when candidate is an explicit release of the same recording as track."""
+    return (bool(candidate.get("explicit"))
+            and _base_title(candidate.get("name")) == _base_title(track.get("name"))
+            and _version_words(candidate.get("name")) == _version_words(track.get("name")))
+
+
+def pick_preferred(matches):
+    """Spotify's best match, swapped for its explicit version when the same results have one."""
+    best = matches[0]
+    if best.get("explicit"):
+        return best
+    return next((m for m in matches[1:] if is_explicit_twin(best, m)), best)
 
 
 def _run_spotify_search_tiers(sp, search_artist, song_title):
@@ -72,10 +113,12 @@ def _run_spotify_search_tiers(sp, search_artist, song_title):
     for query, limit, label in tiers:
         try:
             res = sp.search(q=query, type="track", limit=limit)
-            for item in res.get("tracks", {}).get("items", []):
-                if (is_artist_match(search_artist, item.get("artists", []))
-                        and is_reasonable_match(target_title, item.get("name", ""))):
-                    return item["uri"], _format_match(item), label
+            matches = [item for item in res.get("tracks", {}).get("items", [])
+                       if is_artist_match(search_artist, item.get("artists", []))
+                       and is_reasonable_match(target_title, item.get("name", ""))]
+            if matches:
+                item = pick_preferred(matches)
+                return item["uri"], _format_match(item), label
         except Exception:
             pass
 
