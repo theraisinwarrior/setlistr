@@ -74,6 +74,9 @@ jobs:
           GMAIL_APP_PASSWORD: ${{ secrets.GMAIL_APP_PASSWORD }}
           ALERT_TO: ${{ secrets.ALERT_TO }}
           SEATGEEK_CLIENT_ID: ${{ secrets.SEATGEEK_CLIENT_ID }}
+          # News headlines go to news_headlines.csv, which a daily Claude check reads. Set to "false"
+          # once that check is running, so the email only has new shows.
+          EMAIL_NEWS: "true"
         run: |
           if [ "${{ inputs.test_email }}" = "true" ]; then
             python -u scripts/check_alerts.py --test-email
@@ -86,20 +89,23 @@ jobs:
       - name: Save what was found
         if: github.event_name != 'pull_request' && steps.gate.outputs.skip != 'true'
         run: |
-          if git diff --quiet -- alerts_found.csv; then
+          if git diff --quiet -- alerts_found.csv news_headlines.csv && [ -z "$(git status --porcelain -- news_headlines.csv)" ]; then
             echo "Nothing new to save."; exit 0
           fi
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           cp alerts_found.csv /tmp/ours.csv
+          cp news_headlines.csv /tmp/headlines.csv 2>/dev/null || true
           # Someone may have saved meanwhile (the app hides a show, or another run): start from the
           # latest main and add our rows to its alerts_found.csv instead of rebasing (no conflicts).
+          # news_headlines.csv is just this run's snapshot, so ours replaces it.
           for try in 1 2 3; do
             git fetch -q origin main && git reset -q --hard origin/main
             python scripts/merge_found.py alerts_found.csv /tmp/ours.csv
-            if git diff --quiet -- alerts_found.csv; then echo "Nothing new to save."; exit 0; fi
-            git add alerts_found.csv
-            git commit -q -m "Alerts: record new finds"
+            [ -f /tmp/headlines.csv ] && cp /tmp/headlines.csv news_headlines.csv
+            git add alerts_found.csv news_headlines.csv
+            if git diff --cached --quiet; then echo "Nothing new to save."; exit 0; fi
+            git commit -q -m "Alerts: record new finds and headlines"
             git push origin HEAD:main && exit 0
             sleep 5
           done

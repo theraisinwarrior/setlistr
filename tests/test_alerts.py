@@ -326,3 +326,19 @@ def test_december_28_noise_is_skipped():
     assert h("U2", "Bono Defends U2\u2019s Premium Ticket Pricing as 2027 Tour Goes on Sale") is None
     assert h("Bob Dylan", "BOB DYLAN FIRED HER BEFORE THE TOUR EVEN BEGAN(720P_HD)") is None
     assert h("Alabama Shakes", "Alabama Shakes Tour 2027: All 12 Listed Dates and Venues") == "tour"
+
+
+def test_headline_rows_keep_everything_naming_the_artist_for_the_daily_check():
+    from analytics.alerts import headline_rows, headlines_to_csv
+    items = parse_news_feed(FEED)
+    rows = headline_rows("U2", items, NOW)
+    filtered = news_finds("U2", items, NOW)
+    # a superset of what the keyword filter keeps, each marked with the filter's verdict
+    assert len(rows) >= len(filtered)
+    assert {r["title"] for r in filtered} <= {r["title"] for r in rows}
+    assert {r["filter"] for r in rows} - {"", PRESALE, TOUR} == set()
+    assert all("U2" in r["title"] for r in rows)
+    assert len({r["title"] for r in rows}) == len(rows)  # duplicates dropped
+    text = headlines_to_csv(rows)
+    assert text.splitlines()[0] == "published,artist,news,title,source,link,filter"
+    assert headlines_to_csv([]).strip() == "published,artist,news,title,source,link,filter"
