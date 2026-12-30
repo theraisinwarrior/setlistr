@@ -10,7 +10,11 @@ workflow commits.
 Environment (GitHub secrets): ALERT_EMAIL + GMAIL_APP_PASSWORD (the Gmail account that sends,
 ideally a separate account made just for this), ALERT_TO (optional; where to send, defaults to
 ALERT_EMAIL), SEATGEEK_CLIENT_ID (optional; without it only the news is checked),
-ALERTS_APP_URL (optional link to the Alerts tab in the email).
+ALERTS_APP_URL (optional link to the Alerts tab in the email), EMAIL_NEWS ("false" leaves news
+headlines out of the email; they're still saved for the tab and news_headlines.csv).
+
+Also rewrites news_headlines.csv: all recent headlines naming a tracked artist, before the
+filter, for the daily Claude check to judge.
 """
 import argparse
 import os
@@ -26,12 +30,13 @@ import pandas as pd  # noqa: E402
 
 from analytics.alerts import (build_email, found_to_csv, recent_finds, mark_checked, new_finds, news_finds,  # noqa: E402
                               news_query, now_utc, parse_artists, parse_found, parse_news_feed,
-                              prune, show_finds, fill_billing, news_mode, split_aliases, NEWS_OFF, NEWS_PRESALE)
+                              prune, show_finds, headline_rows, headlines_to_csv, SHOW, fill_billing, news_mode, split_aliases, NEWS_OFF, NEWS_PRESALE)
 from services.alert_sources import AlertSourceError, fetch_nearby_events, fetch_news_feed  # noqa: E402
 
 ROOT = Path(__file__).resolve().parent.parent
 ARTISTS_CSV = ROOT / "alerts_artists.csv"
 FOUND_CSV = ROOT / "alerts_found.csv"
+HEADLINES_CSV = ROOT / "news_headlines.csv"
 DEFAULT_APP_URL = "https://setlistr.streamlit.app/Alerts"
 
 
@@ -77,7 +82,7 @@ def main() -> int:
     if not sg_id:
         print("SEATGEEK_CLIENT_ID not set: checking news only.")
 
-    candidates, problems, checked = [], [], []
+    candidates, problems, checked, headlines = [], [], [], []
     rows = list(artists.itertuples())
     print(f"Checking {len(rows)} artists.")
     for row in rows:
@@ -88,6 +93,7 @@ def main() -> int:
             try:
                 items = parse_news_feed(fetch_news_feed(news_query(artist, row.news_query, presale_only, aliases)))
                 hits = news_finds(artist, items, now, presale_only, row.news_query, aliases)
+                headlines += headline_rows(artist, items, now, presale_only, row.news_query, aliases)
                 candidates += hits
                 print(f"{artist}: {len(items)} headlines, {len(hits)} count")
                 for h in hits:
@@ -123,6 +129,8 @@ def main() -> int:
     for p in problems:
         print("  !", p)
 
+    if os.environ.get("EMAIL_NEWS", "true").strip().lower() == "false":
+        email = [r for r in email if r["kind"] == SHOW]  # news goes to the daily Claude check instead
     if email:
         subject, text, html = build_email(email, os.environ.get("ALERTS_APP_URL") or DEFAULT_APP_URL)
         print(f"\nEmail subject: {subject}\n{text}")
@@ -130,6 +138,7 @@ def main() -> int:
             send_email(subject, text, html)
             print("Email sent.")
 
+    print(f"{len(headlines)} headlines for news_headlines.csv.")
     if args.dry_run:
         print("\nDry run: alerts_found.csv not changed.")
         return 0
@@ -138,6 +147,8 @@ def main() -> int:
     if text != read(FOUND_CSV):
         FOUND_CSV.write_text(text, encoding="utf-8")
         print("alerts_found.csv updated.")
+    if headlines or not read(HEADLINES_CSV):
+        HEADLINES_CSV.write_text(headlines_to_csv(headlines), encoding="utf-8")
     if rows and len(problems) >= len(rows):
         print("Every source failed this run.")
         return 1

@@ -16,6 +16,9 @@ Files in the repo:
   kind "checked" rows mark that an artist's first check is done (its first finds aren't emailed).
   kind "hidden" rows hide a show from the tab (key "hidden:<show key>"). The show's own row stays,
   so the nightly check still knows it and never emails it again.
+- news_headlines.csv: every headline from the last few days that names a tracked artist, before the
+  tour/presale filter (filter = what that filter said, "" if it dropped it). Rewritten each run.
+  A daily Claude check reads it and decides what's really news (keyword rules can't).
 """
 import io
 import re
@@ -278,6 +281,46 @@ def news_finds(artist: str, items: list, now: datetime, presale_only: bool = Fal
         rows.append({"artist": artist, "kind": kind, "title": it["title"], "link": it["link"],
                      "source": it["source"], "event_date": "", "venue": "", "key": k})
     return rows
+
+
+HEADLINE_FIELDS = ["published", "artist", "news", "title", "source", "link", "filter"]
+
+
+def headline_rows(artist: str, items: list, now: datetime, presale_only: bool = False,
+                  override: str = "", aliases=()) -> list:
+    """news_headlines.csv rows: recent headlines that name the artist, whatever the filter says.
+
+    Only drops what is plainly not this artist's news (name missing or excluded) or plainly old
+    (outside the lookback, stale_year); judging the rest is left to the reader."""
+    cutoff = now - timedelta(days=NEWS_DAYS + 1)
+    exclude = exclusions(override)
+    names = _names(artist) + [n for a in aliases for n in _names(a)]
+    rows, seen = [], set()
+    for it in sorted(items, key=lambda i: i["published"] or now, reverse=True):
+        if it["published"] and it["published"] < cutoff:
+            continue
+        t = f" {_norm(it['title'])} "
+        if not any(f" {n} " in t for n in names) or any(f" {x} " in t for x in exclude):
+            continue
+        if stale_year(it["title"], now.year, now.month):
+            continue
+        k = _key(it["title"])[:80]
+        if k in seen:
+            continue
+        seen.add(k)
+        kind = headline_kind(artist, it["title"], presale_only, exclude, aliases) or ""
+        when = it["published"].astimezone(timezone.utc).strftime("%Y-%m-%dT%H:%MZ") if it["published"] else ""
+        rows.append({"published": when, "artist": artist, "news": NEWS_PRESALE if presale_only else "",
+                     "title": it["title"], "source": it["source"], "link": it["link"], "filter": kind})
+    return rows
+
+
+def headlines_to_csv(rows: list) -> str:
+    df = pd.DataFrame(rows, columns=HEADLINE_FIELDS)
+    df = df.sort_values(["artist", "published"], ascending=[True, False], kind="stable")
+    buf = io.StringIO()
+    df.to_csv(buf, index=False)
+    return buf.getvalue()
 
 
 # ---------- SeatGeek ----------
