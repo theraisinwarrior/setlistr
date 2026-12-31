@@ -74,9 +74,9 @@ jobs:
           GMAIL_APP_PASSWORD: ${{ secrets.GMAIL_APP_PASSWORD }}
           ALERT_TO: ${{ secrets.ALERT_TO }}
           SEATGEEK_CLIENT_ID: ${{ secrets.SEATGEEK_CLIENT_ID }}
-          # News headlines go to news_headlines.csv, which a daily Claude check reads. Set to "false"
-          # once that check is running, so the email only has new shows.
-          EMAIL_NEWS: "true"
+          # News headlines go to news_headlines.csv, which a daily Claude check reads and emails about;
+          # "false" keeps news out of this email, so it only lists new shows ("true" puts it back).
+          EMAIL_NEWS: "false"
         run: |
           if [ "${{ inputs.test_email }}" = "true" ]; then
             python -u scripts/check_alerts.py --test-email
